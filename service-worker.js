@@ -1,0 +1,80 @@
+const CACHE_NAME = "club-roca-v1";
+const APP_FILES = [
+  "./",
+  "./index.html",
+  "./futbol-infantil.html",
+  "./futbol-femenino.html",
+  "./arqueria.html",
+  "./pileta.html",
+  "./styles.css",
+  "./app.js",
+  "./manifest.webmanifest",
+  "./fotos/app-icon-192.png",
+  "./fotos/app-icon-512.png",
+  "./fotos/actividades.jpg",
+  "./fotos/actividades lunes.jpg",
+  "./fotos/actividades martes.jpg",
+  "./fotos/actividades miercoles.jpg",
+  "./fotos/actividades jueves.jpg",
+  "./fotos/actividades viernes.jpg",
+  "./fotos/actividades sabado domingo.jpg",
+  "./fotos/buffet roca.jpg",
+  "./fotos/cancha escudo.jpg",
+  "./fotos/cartel entrada 2.jpg",
+  "./fotos/cartel entrada.jpg",
+  "./fotos/casona 2.jpg",
+  "./fotos/casona.jpg",
+  "./fotos/futbol basquet.jpg",
+  "./fotos/futbol roca 2.jpg",
+  "./fotos/futbol roca.jpg",
+  "./fotos/logo ferrocarril gral roca.jpg",
+  "./fotos/pared arqueria 2.jpg",
+  "./fotos/pared arqueria.jpg",
+  "./fotos/pared canchita nueva.jpg",
+  "./fotos/pared paddle.jpg",
+  "./fotos/pileta no socios temporada 26-27.jpg",
+  "./fotos/pileta socios temporada 26-27.jpg",
+  "./fotos/taekwondo 2.jpg",
+  "./fotos/taekwondo.jpg",
+  "./fotos/vestuarios nuevos.jpg"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key.startsWith("club-roca-") && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
+
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin !== self.location.origin) return;
+
+  event.respondWith(
+    caches.match(event.request).then(cachedResponse => {
+      if (cachedResponse) return cachedResponse;
+
+      return fetch(event.request).then(response => {
+        if (response.ok) {
+          const responseCopy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseCopy));
+        }
+        return response;
+      });
+    })
+  );
+});

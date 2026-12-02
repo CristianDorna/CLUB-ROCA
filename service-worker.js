@@ -1,10 +1,11 @@
-const CACHE_NAME = "club-roca-v2";
+const CACHE_NAME = "club-roca-v3";
 const APP_FILES = [
   "./",
   "./index.html",
   "./futbol-infantil.html",
   "./futbol-femenino.html",
   "./arqueria.html",
+  "./taekwondo.html",
   "./pileta.html",
   "./styles.css",
   "./app.js",

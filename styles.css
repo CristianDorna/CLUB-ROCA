@@ -88,7 +88,7 @@ img { display: block; max-width: 100%; }
 .facility-label h3 { margin: 7px 0 0; font: 600 22px var(--font-display); }
 
 .activities { padding-top: 8px; padding-bottom: 95px; }
-.program-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
+.program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
 .program-link { min-height: 135px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); background: var(--white); border: 1px solid #e8e8e5; text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .program-link:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(14, 26, 65, .1); }
 .program-link > span { color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
@@ -104,6 +104,8 @@ img { display: block; max-width: 100%; }
 .new-activity { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: center; margin-top: 40px; padding: 19px; background: #eceef8; }
 .new-activity img { width: 180px; height: 215px; object-fit: cover; object-position: top; }
 .new-activity h3 { margin: 10px 0 8px; font: 600 27px var(--font-display); }
+.new-activity h3 a { color: inherit; text-decoration: none; }
+.new-activity h3 a:hover { color: var(--blue); }
 .new-activity p { max-width: 620px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .activity-detail { color: var(--navy); font-size: 12px; font-weight: 700; }
 .fine-print { margin: 16px 0 0; color: var(--muted); font-size: 11px; }
@@ -179,6 +181,7 @@ img { display: block; max-width: 100%; }
   .facility-card { min-height: 205px; }
   .facility-card img { min-height: 205px; }
   .program-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .program-grid .program-link:last-child:nth-child(odd) { grid-column: span 2; }
   .schedule-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .schedule-card img { height: 260px; }
   .pool { padding-right: 5%; padding-left: 5%; gap: 5%; }

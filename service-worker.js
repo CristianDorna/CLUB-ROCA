@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v1";
+const CACHE_NAME = "club-roca-v2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -28,6 +28,7 @@ const APP_FILES = [
   "./fotos/futbol roca 2.jpg",
   "./fotos/futbol roca.jpg",
   "./fotos/logo ferrocarril gral roca.jpg",
+  "./fotos/escudo.svg",
   "./fotos/pared arqueria 2.jpg",
   "./fotos/pared arqueria.jpg",
   "./fotos/pared canchita nueva.jpg",

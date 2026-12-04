@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v3";
+const CACHE_NAME = "club-roca-v7";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_FILES = [
   "./arqueria.html",
   "./taekwondo.html",
   "./pileta.html",
+  "./tienda.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
@@ -28,6 +29,8 @@ const APP_FILES = [
   "./fotos/futbol basquet.jpg",
   "./fotos/futbol roca 2.jpg",
   "./fotos/futbol roca.jpg",
+  "./fotos/gorra.jpeg",
+  "./fotos/sponsor motorarg.png",
   "./fotos/logo ferrocarril gral roca.jpg",
   "./fotos/escudo.svg",
   "./fotos/pared arqueria 2.jpg",
@@ -66,17 +69,16 @@ self.addEventListener("fetch", event => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
+  // Primero la red (para ver siempre la versión nueva); si no hay conexión, la copia guardada.
   event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      if (cachedResponse) return cachedResponse;
-
-      return fetch(event.request).then(response => {
+    fetch(event.request)
+      .then(response => {
         if (response.ok) {
           const responseCopy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseCopy));
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request).then(cachedResponse => cachedResponse || Promise.reject(new Error("Sin conexión"))))
   );
 });

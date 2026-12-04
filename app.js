@@ -1,4 +1,37 @@
 (() => {
+  // Franja de sponsors: repite los logos hasta llenar el ancho y los desplaza hacia la derecha sin cortes.
+  const track = document.querySelector("[data-sponsor-track]");
+  if (!track) return;
+
+  const originals = Array.from(track.children);
+  const build = () => {
+    track.replaceChildren(...originals.map(item => item.cloneNode(true)));
+    const viewportWidth = track.parentElement.offsetWidth;
+    let guard = 0;
+    while (track.scrollWidth < viewportWidth && guard++ < 50) {
+      originals.forEach(item => track.append(item.cloneNode(true)));
+    }
+    const group = Array.from(track.children);
+    group.forEach(item => {
+      const copy = item.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      copy.tabIndex = -1;
+      track.append(copy);
+    });
+    track.style.setProperty("--sponsor-duration", `${Math.max(group.length * 4, 12)}s`);
+    track.classList.add("is-moving");
+  };
+
+  const images = Array.from(track.querySelectorAll("img"));
+  Promise.all(images.map(img => img.complete ? null : new Promise(done => { img.onload = img.onerror = done; }))).then(build);
+
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(build, 250);
+  });
+})();
+(() => {
   const installButton = document.querySelector("[data-install-app]");
   if (!installButton) return;
 

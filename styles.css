@@ -135,6 +135,16 @@ img { display: block; max-width: 100%; }
 .contact-row strong { font-size: 13px; line-height: 1.5; }
 .contact-row > a { color: var(--blue); font-weight: 700; text-decoration: none; }
 
+.sponsors { padding: 26px 0 22px; background: var(--white); border-top: 1px solid #e8e8e5; border-bottom: 1px solid #e8e8e5; }
+.sponsors-title { margin-bottom: 14px; color: var(--blue); text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .2em; }
+.sponsor-viewport { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.sponsor-track { display: flex; width: max-content; }
+.sponsor-track.is-moving { animation: sponsor-scroll var(--sponsor-duration, 20s) linear infinite; }
+.sponsor-viewport:hover .sponsor-track { animation-play-state: paused; }
+.sponsor-logo { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 240px; height: 90px; padding: 0 30px; }
+.sponsor-logo img { max-width: 100%; max-height: 80px; object-fit: contain; transition: transform .2s; }
+.sponsor-logo:hover img { transform: scale(1.05); }
+@keyframes sponsor-scroll { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .site-footer { display: flex; min-height: 90px; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 7.2%; background: var(--white); }
 .footer-brand img { width: 42px; height: 42px; }
 .footer-brand strong { font-size: 14px; }
@@ -167,6 +177,26 @@ img { display: block; max-width: 100%; }
 .detail-poster img { width: 100%; max-height: 720px; object-fit: contain; object-position: top; background: #f4f4f5; }
 .detail-poster span { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; }
 .detail-poster b { color: var(--blue); font-size: 11px; }
+.merch-hero-art { display: grid; place-items: center; min-height: 390px; padding: 40px; background: radial-gradient(circle at 50% 45%, #263dba 0%, #16286b 55%, #0c1840 100%); }
+.merch-hero-art img { width: min(240px, 70%); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .35)); }
+.merch-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.merch-filters button { padding: 10px 16px; border: 1px solid #d9dbe6; border-radius: 999px; color: var(--navy); background: var(--white); font: 600 12px var(--font-body); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.merch-filters button:hover { border-color: var(--blue); }
+.merch-filters button[aria-pressed="true"] { color: var(--white); background: var(--blue); border-color: var(--blue); }
+.merch-group[hidden] { display: none; }
+.merch-category { margin: 30px 0 14px; padding-top: 16px; border-top: 1px solid #dcdde0; color: var(--blue); font: 700 11px var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+.merch-filters + .merch-group .merch-category, .merch-filtered .merch-category { margin-top: 0; padding-top: 0; border-top: 0; }
+.merch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.merch-card { display: flex; flex-direction: column; background: var(--white); border: 1px solid #e7e8e8; transition: transform .2s, box-shadow .2s; }
+.merch-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(14, 26, 65, .1); }
+.merch-photo { display: grid; place-items: center; aspect-ratio: 1 / 1; background: #eceef8; overflow: hidden; }
+.merch-photo img { width: 100%; height: 100%; object-fit: cover; }
+.merch-photo img[src$=".svg"] { width: 45%; height: auto; object-fit: contain; }
+.merch-info { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 18px 20px 20px; }
+.merch-info span { color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+.merch-info h3 { margin: 0; color: var(--navy); font: 600 20px var(--font-display); }
+.merch-info p { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.merch-info strong { margin-top: auto; color: var(--red); font-size: 13px; }
 .detail-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 38px; padding: 22px 24px; background: #eceef8; }
 .detail-bottom p { margin: 0; color: var(--navy); font-size: 13px; line-height: 1.6; }
 .detail-bottom a { flex: 0 0 auto; color: var(--blue); font-size: 12px; font-weight: 700; text-decoration: none; }
@@ -185,6 +215,7 @@ img { display: block; max-width: 100%; }
   .schedule-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .schedule-card img { height: 260px; }
   .pool { padding-right: 5%; padding-left: 5%; gap: 5%; }
+  .merch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
@@ -207,6 +238,13 @@ img { display: block; max-width: 100%; }
   .detail-grid { grid-template-columns: 1fr; gap: 10px; }
   .detail-poster-grid { grid-template-columns: 1fr; gap: 13px; }
   .detail-poster img { max-height: 600px; }
+  .merch-hero-art { min-height: 220px; padding: 28px; }
+  .merch-hero-art img { width: 150px; }
+  .merch-grid { gap: 10px; }
+  .merch-info { padding: 12px 13px 14px; }
+  .merch-info h3 { font-size: 16px; }
+  .merch-info p { font-size: 11px; }
+  .merch-info strong { font-size: 12px; }
   .detail-bottom { align-items: flex-start; flex-direction: column; gap: 13px; padding: 18px; }
   .hero { min-height: 570px; }
   .hero-photo { object-position: 58% center; }
@@ -255,9 +293,14 @@ img { display: block; max-width: 100%; }
   .contact { gap: 26px; padding-top: 67px; padding-bottom: 67px; }
   .contact-card { padding: 3px 15px; }
   .site-footer { flex-wrap: wrap; padding: 15px 5%; }
+  .sponsors { padding: 20px 0 16px; }
+  .sponsor-logo { width: 180px; height: 70px; padding: 0 20px; }
+  .sponsor-logo img { max-height: 60px; }
   .site-footer > span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .sponsor-track.is-moving { animation: none; }
+  .sponsor-viewport { overflow-x: auto; }
 }

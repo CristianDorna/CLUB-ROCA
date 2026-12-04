@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Camisetas, buzos, gorras y más productos oficiales del Club Roca.">
+  <title>Merch — Club Roca</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="fotos/app-icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Club Roca, inicio">
+      <img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="58" height="58">
+      <span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span>
+    </a>
+    <button class="install-app-button" type="button" data-install-app>Descargar app <span aria-hidden="true">↓</span></button>
+    <nav class="page-tabs" aria-label="Páginas del club">
+      <a href="index.html">Inicio</a>
+      <a href="futbol-infantil.html">Fútbol infantil</a>
+      <a href="futbol-femenino.html">Fútbol femenino</a>
+      <a href="arqueria.html">Arquería</a>
+      <a href="taekwondo.html">Taekwondo</a>
+      <a href="pileta.html">Pileta</a>
+      <a href="tienda.html" aria-current="page">Tienda</a>
+    </nav>
+  </header>
+  <main class="detail-page">
+    <div class="detail-breadcrumb"><a href="index.html">Inicio</a> / Tienda</div>
+    <section class="detail-hero">
+      <div class="detail-copy">
+        <div class="section-kicker">CLUB ROCA · PRODUCTOS OFICIALES</div>
+        <h1>Tienda del club</h1>
+        <p>Llevá los colores del Roca a todos lados. Camisetas, buzos, gorras y más, para socios, familias y todos los que quieren al club.</p>
+        <a class="button button-light" href="https://www.instagram.com/club_roca/" target="_blank" rel="noreferrer">Consultá por Instagram <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="merch-hero-art"><img src="fotos/escudo.svg" alt="Escudo del Club Roca"></div>
+    </section>
+
+    <section class="detail-section">
+      <h2>Productos</h2>
+      <div class="merch-filters" role="group" aria-label="Filtrar productos por categoría">
+        <button type="button" data-filter="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filter="indumentaria" aria-pressed="false">Indumentaria</button>
+        <button type="button" data-filter="entrenar" aria-pressed="false">Para entrenar</button>
+        <button type="button" data-filter="matero" aria-pressed="false">Matero</button>
+        <button type="button" data-filter="vasos" aria-pressed="false">Vasos y tazas</button>
+      </div>
+      <div class="merch-group" data-category="indumentaria">
+        <h3 class="merch-category">Indumentaria</h3>
+        <div class="merch-grid">
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Camiseta entrenamiento</h3>
+              <p>Talles de niños y adultos.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Camiseta de juego</h3>
+              <p>Talles de niños y adultos.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Buzo del club</h3>
+              <p>Con escudo bordado.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Medias</h3>
+              <p>Talles de niños y adultos.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/gorra.jpeg" alt="Gorra del Club Roca" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Gorra</h3>
+              <p>Talle único, regulable.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="merch-group" data-category="entrenar">
+        <h3 class="merch-category">Para entrenar</h3>
+        <div class="merch-grid">
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Canilleras</h3>
+              <p>Talles de niños y adultos.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Bolso deportivo</h3>
+              <p>Para ir a entrenar o a la pileta.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Botinero</h3>
+              <p>Para llevar los botines aparte.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Botella térmica</h3>
+              <p>Mantiene la temperatura, ideal para entrenar.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Toallón</h3>
+              <p>Para la pileta o el vestuario.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="merch-group" data-category="matero">
+        <h3 class="merch-category">Matero</h3>
+        <div class="merch-grid">
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Mate</h3>
+              <p>Con el escudo del club.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Termo</h3>
+              <p>Con el escudo del club.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Bolso matero</h3>
+              <p>Para llevar el mate, el termo y la yerba.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="merch-group" data-category="vasos">
+        <h3 class="merch-category">Vasos y tazas</h3>
+        <div class="merch-grid">
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Taza</h3>
+              <p>Con el escudo del club.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Vaso de café</h3>
+              <p>Con el escudo del club.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+          <article class="merch-card">
+            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
+            <div class="merch-info">
+              <h3>Vaso fernetero</h3>
+              <p>Con el escudo del club.</p>
+              <strong>Consultar precio</strong>
+            </div>
+          </article>
+        </div>
+      </div>
+      <p class="detail-note">Stock, talles y precios sujetos a disponibilidad. Para consultar o reservar, escribinos por Instagram a @club_roca o acercate al club en José Ingenieros 397.</p>
+    </section>
+    <div class="detail-bottom"><p>¿Querés conocer las actividades del club?</p><a href="index.html#programas">Ver actividades ↗</a></div>
+  </main>
+  <section class="sponsors" aria-label="Sponsors del club">
+    <div class="sponsors-title">NUESTROS SPONSORS</div>
+    <div class="sponsor-viewport">
+      <div class="sponsor-track" data-sponsor-track>
+        <a class="sponsor-logo" href="https://www.motorarg.com.ar" target="_blank" rel="noreferrer" title="Motorarg — Bombas y motores"><img src="fotos/sponsor%20motorarg.png" alt="Motorarg, bombas y motores" width="290" height="120"></a>
+      </div>
+    </div>
+  </section>
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="index.html"><img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="46" height="46"><span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span></a>
+    <span>Un lugar para encontrarnos.</span>
+    <a href="index.html">Volver al inicio ↑</a>
+  </footer>
+  <script>
+    (() => {
+      const buttons = document.querySelectorAll("[data-filter]");
+      const groups = document.querySelectorAll(".merch-group");
+      buttons.forEach(button => button.addEventListener("click", () => {
+        const filter = button.dataset.filter;
+        buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+        groups.forEach(group => { group.hidden = filter !== "todos" && group.dataset.category !== filter; });
+        button.closest(".detail-section").classList.toggle("merch-filtered", filter !== "todos");
+      }));
+    })();
+  </script>
+</body>
+</html>

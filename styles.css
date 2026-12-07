@@ -29,14 +29,27 @@ img { display: block; max-width: 100%; }
   background: var(--white);
 }
 .brand { display: inline-flex; gap: 12px; align-items: center; color: var(--navy); text-decoration: none; }
-.brand img { width: 52px; height: 52px; object-fit: contain; }
+.brand img { width: 66px; height: 66px; object-fit: contain; }
 .brand span { display: grid; gap: 2px; }
 .brand strong { font: 800 17px/1 var(--font-display); letter-spacing: .06em; }
 .brand small { font-size: 8px; font-weight: 700; letter-spacing: .12em; }
-.page-tabs { display: flex; align-items: center; gap: 4px; padding: 4px; background: #f0f1f7; border-radius: 5px; }
-.page-tabs a { padding: 10px 12px; border-radius: 4px; color: var(--navy); text-decoration: none; white-space: nowrap; font-size: 12px; font-weight: 600; transition: background .2s, color .2s; }
-.page-tabs a:hover { background: var(--white); }
-.page-tabs a[aria-current="page"] { color: var(--white); background: var(--blue); }
+.page-menu { position: relative; margin-left: 10px; }
+.site-header .install-app-button { margin-left: auto; }
+.page-menu-toggle { display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--navy); background: #f0f1f7; font: 700 12px var(--font-body); cursor: pointer; transition: background .2s, border-color .2s; }
+.page-menu-toggle:hover, .page-menu-toggle[aria-expanded="true"] { background: var(--white); border-color: var(--blue); }
+.page-menu-icon, .page-menu-icon::before, .page-menu-icon::after { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s, background .2s; }
+.page-menu-icon { position: relative; }
+.page-menu-icon::before, .page-menu-icon::after { position: absolute; left: 0; content: ""; }
+.page-menu-icon::before { top: -5px; }
+.page-menu-icon::after { top: 5px; }
+.page-menu-toggle[aria-expanded="true"] .page-menu-icon { background: transparent; }
+.page-menu-toggle[aria-expanded="true"] .page-menu-icon::before { transform: translateY(5px) rotate(45deg); }
+.page-menu-toggle[aria-expanded="true"] .page-menu-icon::after { transform: translateY(-5px) rotate(-45deg); }
+.page-menu-list { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: grid; min-width: 210px; padding: 6px; background: var(--white); border: 1px solid #e3e4ea; border-radius: 6px; box-shadow: 0 16px 36px rgba(14, 26, 65, .16); }
+.page-menu-list[hidden] { display: none; }
+.page-menu-list a { padding: 11px 14px; border-radius: 4px; color: var(--navy); text-decoration: none; white-space: nowrap; font-size: 13px; font-weight: 600; transition: background .2s, color .2s; }
+.page-menu-list a:hover { background: #f0f1f7; }
+.page-menu-list a[aria-current="page"] { color: var(--white); background: var(--blue); }
 .site-footer a:hover { color: var(--red); }
 .install-app-button { padding: 11px 14px; border: 0; border-radius: 4px; color: var(--white); background: var(--red); font: 700 11px var(--font-body); white-space: nowrap; cursor: pointer; }
 .install-app-button:hover { background: #c62824; }
@@ -58,6 +71,7 @@ img { display: block; max-width: 100%; }
 .button-light:hover { background: #e9ebf5; }
 .hero-note { position: absolute; z-index: 1; bottom: 30px; left: 7.5%; color: #d3d6e0; font-size: 11px; }
 .hero-note span { margin-right: 11px; color: white; font-weight: 700; }
+.hero-logo { position: absolute; z-index: 1; right: 7.5%; bottom: 34px; width: 140px; height: 140px; padding: 8px; object-fit: contain; background: var(--white); border-radius: 50%; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
 .hero-mark { position: absolute; right: 7.5%; bottom: 40px; color: rgba(255,255,255,.92); text-align: right; font: 800 36px/.8 var(--font-display); letter-spacing: .05em; }
 .hero-mark span { font: 600 8px var(--font-body); letter-spacing: .19em; }
 
@@ -141,8 +155,13 @@ img { display: block; max-width: 100%; }
 .sponsor-track { display: flex; width: max-content; }
 .sponsor-track.is-moving { animation: sponsor-scroll var(--sponsor-duration, 20s) linear infinite; }
 .sponsor-viewport:hover .sponsor-track { animation-play-state: paused; }
-.sponsor-logo { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 240px; height: 90px; padding: 0 30px; }
-.sponsor-logo img { max-width: 100%; max-height: 80px; object-fit: contain; transition: transform .2s; }
+/* Todos los logos (sponsors y del Roca) con el mismo alto y la misma separación */
+.sponsor-track { --logo-height: 70px; --logo-gap: 56px; align-items: center; height: calc(var(--logo-height) + 10px); }
+.sponsor-club { display: contents; }
+.sponsor-logo { display: block; flex: 0 0 auto; margin-right: var(--logo-gap); }
+.sponsor-logo img, .sponsor-club img { display: block; flex: 0 0 auto; width: auto; height: var(--logo-height); object-fit: contain; }
+.sponsor-club img { margin-right: var(--logo-gap); }
+.sponsor-logo img { transition: transform .2s; }
 .sponsor-logo:hover img { transform: scale(1.05); }
 @keyframes sponsor-scroll { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .site-footer { display: flex; min-height: 90px; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 7.2%; background: var(--white); }
@@ -203,8 +222,6 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 900px) {
   .site-header { height: auto; min-height: 82px; flex-wrap: wrap; gap: 8px; padding: 8px 5%; }
-  .page-tabs { order: 3; width: 100%; justify-content: space-between; gap: 2px; }
-  .page-tabs a { padding-right: 9px; padding-left: 9px; }
   .section-wrap { width: 90%; }
   .hero-content { width: 90%; }
   .detail-page { width: 90%; }
@@ -220,12 +237,13 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 600px) {
   html { scroll-padding-top: 62px; }
-  .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; }
-  .brand img { width: 43px; height: 43px; }
+  .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; flex-wrap: nowrap; }
+  .page-menu { margin-left: 0; }
+  .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }
+  .page-menu-list { position: fixed; top: 72px; right: 5%; left: 5%; min-width: 0; }
+  .brand img { width: 52px; height: 52px; }
   .brand strong { font-size: 15px; }
   .brand small { font-size: 7px; }
-  .page-tabs { gap: 1px; overflow-x: auto; }
-  .page-tabs a { padding: 9px 7px; font-size: 10px; }
   .install-app-button { padding: 10px 11px; font-size: 10px; }
   .detail-page { padding-top: 24px; padding-bottom: 60px; }
   .detail-hero { grid-template-columns: 1fr; }
@@ -254,6 +272,7 @@ img { display: block; max-width: 100%; }
   .hero-copy { max-width: 335px; font-size: 14px; }
   .hero-note { left: 5%; font-size: 10px; }
   .hero-mark { right: 5%; font-size: 27px; }
+  .hero-logo { right: 5%; bottom: 24px; width: 88px; height: 88px; padding: 5px; }
   .intro { padding-top: 66px; padding-bottom: 60px; }
   .intro-grid, .contact { grid-template-columns: 1fr; gap: 20px; }
   .intro h2, .section-heading h2, .contact h2 { font-size: 39px; }
@@ -294,8 +313,7 @@ img { display: block; max-width: 100%; }
   .contact-card { padding: 3px 15px; }
   .site-footer { flex-wrap: wrap; padding: 15px 5%; }
   .sponsors { padding: 20px 0 16px; }
-  .sponsor-logo { width: 180px; height: 70px; padding: 0 20px; }
-  .sponsor-logo img { max-height: 60px; }
+  .sponsor-track { --logo-height: 50px; --logo-gap: 36px; }
   .site-footer > span { display: none; }
 }
 

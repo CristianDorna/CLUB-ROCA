@@ -1,9 +1,40 @@
 (() => {
+  // Menú desplegable del encabezado.
+  const toggle = document.querySelector("[data-page-menu-toggle]");
+  if (!toggle) return;
+  const list = document.getElementById(toggle.getAttribute("aria-controls"));
+  const menu = toggle.closest(".page-menu");
+
+  const setOpen = open => {
+    list.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+
+  toggle.addEventListener("click", () => setOpen(list.hidden));
+  document.addEventListener("click", event => {
+    if (!menu.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !list.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+})();
+(() => {
   // Franja de sponsors: repite los logos hasta llenar el ancho y los desplaza hacia la derecha sin cortes.
   const track = document.querySelector("[data-sponsor-track]");
   if (!track) return;
 
-  const originals = Array.from(track.children);
+  // Entre cada sponsor van los dos logos del Roca.
+  const makeClubSeparator = () => {
+    const separator = document.createElement("div");
+    separator.className = "sponsor-club";
+    separator.setAttribute("aria-hidden", "true");
+    separator.innerHTML = '<img src="fotos/escudo.svg" alt=""><img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="">';
+    return separator;
+  };
+  const originals = Array.from(track.children).flatMap(sponsor => [sponsor, makeClubSeparator()]);
   const build = () => {
     track.replaceChildren(...originals.map(item => item.cloneNode(true)));
     const viewportWidth = track.parentElement.offsetWidth;
@@ -22,7 +53,7 @@
     track.classList.add("is-moving");
   };
 
-  const images = Array.from(track.querySelectorAll("img"));
+  const images = originals.flatMap(item => Array.from(item.querySelectorAll("img")));
   Promise.all(images.map(img => img.complete ? null : new Promise(done => { img.onload = img.onerror = done; }))).then(build);
 
   let resizeTimer;

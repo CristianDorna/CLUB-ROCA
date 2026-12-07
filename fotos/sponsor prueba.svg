@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="110" viewBox="0 0 300 110">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#263dba"/>
+      <stop offset="1" stop-color="#101f4d"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="296" height="106" rx="16" fill="url(#fondo)" stroke="#df302b" stroke-width="4"/>
+  <text x="150" y="50" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="900" fill="#ffffff">¡TU MARCA <tspan fill="#ff554d">ACÁ!</tspan></text>
+  <rect x="26" y="66" width="248" height="30" rx="15" fill="#df302b"/>
+  <text x="150" y="87" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="800" letter-spacing=".5" fill="#ffffff">SUMATE COMO SPONSOR</text>
+</svg>

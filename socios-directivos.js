@@ -48,9 +48,18 @@
   };
 
   const fotoMiniatura = s => {
-    const img = el("img", { class: "directivos-miniatura", alt: `Foto de ${nombreDe(s)}`, loading: "lazy" });
-    if (s.foto_path) urlFirmada("fotos-socios", s.foto_path).then(url => { img.src = url; }).catch(() => {});
-    else img.src = "fotos/escudo.svg";
+    const img = el("img", { class: "directivos-miniatura", alt: `Foto de ${nombreDe(s)}`, src: "fotos/escudo.svg" });
+    if (!s.foto_path) {
+      console.info(`${nombreDe(s)} no tiene foto cargada.`);
+      return img;
+    }
+    img.addEventListener("error", () => {
+      console.error(`No se pudo mostrar la foto de ${nombreDe(s)} (${s.foto_path}).`);
+      img.src = "fotos/escudo.svg";
+    }, { once: true });
+    urlFirmada("fotos-socios", s.foto_path)
+      .then(url => { img.src = url; })
+      .catch(error => console.error(`No se pudo pedir la foto de ${nombreDe(s)} (${s.foto_path}):`, error));
     return img;
   };
 

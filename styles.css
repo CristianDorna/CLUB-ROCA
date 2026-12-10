@@ -359,8 +359,9 @@ img { display: block; max-width: 100%; }
 .socios-form label { display: grid; gap: 6px; color: var(--navy); font-size: 12px; font-weight: 700; }
 .socios-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { width: 100%; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 15px var(--font-body); }
 .socios-clave-campo { position: relative; display: block; }
-.socios-form .socios-clave-campo input { padding-right: 82px; }
-.socios-ver-clave { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); padding: 7px 10px; border: 0; border-radius: 4px; color: var(--blue); background: #eef1f8; font: 700 12px var(--font-body); cursor: pointer; }
+.socios-form .socios-clave-campo input { padding-right: 50px; }
+.socios-ver-clave { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 0; border-radius: 4px; color: var(--blue); background: #eef1f8; cursor: pointer; }
+.socios-ver-clave svg { display: block; }
 .socios-ver-clave:hover { background: #e0e5f3; }
 .socios-ver-clave:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .socios-form input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
@@ -483,6 +484,9 @@ img { display: block; max-width: 100%; }
 .directivos-eliminar { flex: 0 0 auto; padding: 10px 14px; border: 1px solid #b3221e; border-radius: 4px; color: #b3221e; background: var(--white); font: 700 12px var(--font-body); cursor: pointer; }
 .directivos-eliminar:hover { color: var(--white); background: #b3221e; }
 .directivos-eliminar:disabled { opacity: .6; cursor: wait; }
+.directivos-quitar-pago { padding: 6px 10px; border: 1px solid #e3b4b1; border-radius: 4px; color: #b3221e; background: var(--white); font: 700 11px var(--font-body); cursor: pointer; }
+.directivos-quitar-pago:hover { color: var(--white); background: #b3221e; border-color: #b3221e; }
+.directivos-quitar-pago:disabled { opacity: .6; cursor: wait; }
 .directivos-eliminado { color: #1d7a3e; font-weight: 600; }
 
 /* Carnet: plantilla del club con la foto y los datos encima */

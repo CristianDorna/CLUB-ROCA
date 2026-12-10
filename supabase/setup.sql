@@ -189,6 +189,11 @@ create policy "directivos aprueban pagos" on public.pagos
   for update to authenticated
   using ((select public.es_directivo())) with check ((select public.es_directivo()));
 grant update (estado) on public.pagos to authenticated;
+-- Los directivos pueden borrar un pago cargado o aprobado por error.
+drop policy if exists "directivos borran pagos" on public.pagos;
+create policy "directivos borran pagos" on public.pagos
+  for delete to authenticated using ((select public.es_directivo()));
+grant delete on public.pagos to authenticated;
 
 -- El monto lo pone la base según la categoría, no el navegador.
 create or replace function public.preparar_pago()

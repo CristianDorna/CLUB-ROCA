@@ -628,7 +628,9 @@
   });
 
   // Lo que usa el panel de directivos (socios-directivos.js).
-  // Botón «Ver / Ocultar» en cada campo de contraseña.
+  // Botón con un ojo en cada campo de contraseña: abierto si se ve, cerrado si está oculta.
+  const OJO_ABIERTO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OJO_CERRADO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3.6 6 10 6 10-6 10-6"/><path d="M4.5 13.5 3 16M9 15.6 8.4 18.4M15 15.6l.6 2.8M19.5 13.5 21 16"/></svg>';
   document.querySelectorAll('.socios-app input[type="password"]').forEach(campo => {
     const caja = document.createElement("span");
     caja.className = "socios-clave-campo";
@@ -638,7 +640,7 @@
     boton.className = "socios-ver-clave";
     const mostrar = visible => {
       campo.type = visible ? "text" : "password";
-      boton.textContent = visible ? "Ocultar" : "Ver";
+      boton.innerHTML = visible ? OJO_ABIERTO : OJO_CERRADO;
       boton.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
       boton.setAttribute("aria-pressed", String(visible));
     };

@@ -134,6 +134,27 @@
     alTerminar();
   };
 
+  // Borra un pago (por ejemplo, uno aprobado por error) y su comprobante, si tiene.
+  const eliminarPago = async (pago, socio, boton) => {
+    const detalle = `${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)} · ${ESTADOS_PAGO[pago.estado]}`;
+    if (!window.confirm(`¿Eliminar el pago de ${nombreDe(socio)}?\n\n${detalle}\n\nNo se puede deshacer.`)) return;
+    boton.disabled = true;
+    const { data: borrados, error } = await sb.from("pagos").delete().eq("id", pago.id).select("id");
+    if (error || !borrados?.length) {
+      boton.disabled = false;
+      const sinPermiso = !error || error.code === "42501";
+      return avisar(sinPermiso
+        ? "La base todavía no permite eliminar pagos. Ejecutá de nuevo supabase/setup.sql en Supabase (SQL Editor → Run) y probá otra vez."
+        : traducirError(error), error);
+    }
+    if (pago.comprobante_path) {
+      const { error: errorArchivo } = await sb.storage.from("comprobantes").remove([pago.comprobante_path]);
+      if (errorArchivo) console.error(errorArchivo); // el pago ya se borró; el archivo suelto no molesta
+    }
+    await abrirFicha(socio.id, `Se eliminó el pago de ${nombreMes(pago.periodo)}.`);
+    cargarRevisar();
+  };
+
   const itemPago = pago => el("li", { class: "directivos-item" },
     el("div", { class: "directivos-item-datos" },
       el("strong", {}, nombreDe(pago.socios)),
@@ -263,7 +284,8 @@
         pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Comprobante"),
         pago.estado === "en_revision" && el("button", { type: "button", class: "directivos-aprobar", onclick: () => cambiarEstadoPago(pago, "aprobado", () => abrirFicha(s.id)) }, "Aprobar"),
         pago.estado === "en_revision" && el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, "rechazado", () => abrirFicha(s.id)) }, "Rechazar"),
-        el("b", { class: `socios-pago-${pago.estado}` }, ESTADOS_PAGO[pago.estado])
+        el("b", { class: `socios-pago-${pago.estado}` }, ESTADOS_PAGO[pago.estado]),
+        el("button", { type: "button", class: "directivos-quitar-pago", "aria-label": `Eliminar pago de ${nombreMes(pago.periodo)}`, onclick: event => eliminarPago(pago, s, event.currentTarget) }, "Eliminar")
       )
     )));
 

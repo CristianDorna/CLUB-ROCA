@@ -84,7 +84,9 @@
     // Mensajes propios de supabase/setup.sql, ya escritos para el socio.
     if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada|Solo los directivos|No hay ningún socio|El mes tiene que ser|No existe ese socio|No podés eliminar|No se puede eliminar)/.test(mensaje)) return `${mensaje}.`;
     console.error(error);
-    return "Algo salió mal. Probá de nuevo en un rato.";
+    // El detalle técnico ayuda a saber qué pasó (y a contárselo a quien arregla la página).
+    const detalle = [error?.code, mensaje].filter(Boolean).join(" ");
+    return `Algo salió mal. Probá de nuevo en un rato.${detalle ? ` (Detalle: ${detalle})` : ""}`;
   };
 
   // Achica la foto (para que suba rápido) y revisa si el borde de la imagen es parejo (fondo liso).
@@ -274,7 +276,7 @@
 
     if (bloques.alta) pintarAlta(categoria);
     if (bloques.cuota) pintarCuota();
-    if (bloques.carnet) await pintarCarnet(categoria);
+    if (bloques.carnet) await pintarCarnet();
   };
 
   // ----- Alta -----
@@ -455,53 +457,158 @@
     }
   };
 
-  const pintarCarnet = async categoria => {
-    const nombreCompleto = tipoTitulo(`${socio.apellido} ${socio.nombre}`);
-    const numero = socio.numero_carnet || String(socio.numero);
-    const datos = [
-      ["[data-carnet-categoria]", tipoTitulo(categoria.nombre)],
-      ["[data-carnet-numero]", numero],
-      ["[data-carnet-nombre]", nombreCompleto]
-    ];
-    $("[data-carnet-titulo]").textContent = `Carnet de socio ${tipoTitulo(categoria.nombre)} N.º ${numero}, ${nombreCompleto}`;
+  // Arma los carnets (socio y, si juega, jugador) de una ficha dentro de un contenedor.
+  // Lo usan la cuenta del socio y la ficha del panel de directivos.
+  const plantillaCarnets = document.querySelector("[data-plantilla-carnets]");
+  const crearCarnets = async (contenedor, ficha) => {
+    const nodo = plantillaCarnets.content.firstElementChild.cloneNode(true);
+    contenedor.replaceChildren(nodo); // en pantalla antes de escribir: los textos se miden
+    const en = selector => nodo.querySelector(selector);
+    const categoria = categoriaDe(ficha.fecha_nacimiento);
+    const nombreCompleto = tipoTitulo(`${ficha.apellido} ${ficha.nombre}`);
+    const numero = ficha.numero_carnet || String(ficha.numero);
+    const carnetSocio = en('[data-tipo="socio"]');
+    const carnetJugador = en('[data-tipo="jugador"]');
+
     // Esperar la letra del carnet para medir bien los textos largos.
     await document.fonts.load('italic 700 46px "Arimo"').catch(() => {});
-    datos.forEach(([selector, valor]) => escribirEnCarnet($(selector), valor));
+    escribirEnCarnet(en("[data-carnet-categoria]"), tipoTitulo(categoria.nombre));
+    escribirEnCarnet(en("[data-carnet-numero]"), numero);
+    escribirEnCarnet(en("[data-carnet-nombre]"), nombreCompleto);
+    carnetSocio.querySelector("svg").setAttribute("aria-label", `Carnet de socio ${tipoTitulo(categoria.nombre)} N.º ${numero}, ${nombreCompleto}`);
 
-    // Carnet de jugador: solo si eligió una disciplina.
-    const carnetJugador = $("[data-carnet-jugador]");
-    carnetJugador.toggleAttribute("hidden", !socio.disciplina); // en SVG, .hidden no existe
-    $(".carnets").classList.toggle("carnets-dos", Boolean(socio.disciplina));
-    if (socio.disciplina) {
-      const disciplina = (DISCIPLINAS[socio.disciplina] || socio.disciplina)
+    carnetJugador.hidden = !ficha.disciplina;
+    nodo.classList.toggle("carnets-dos", Boolean(ficha.disciplina));
+    if (ficha.disciplina) {
+      const disciplina = (DISCIPLINAS[ficha.disciplina] || ficha.disciplina)
         .toUpperCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""); // "FUTBOL INFANTIL", sin tildes como el impreso
-      const [anio, mes, dia] = socio.fecha_nacimiento.split("-");
-      const jugador = [
-        ["[data-jugador-disciplina]", disciplina],
-        ["[data-jugador-nombre]", nombreCompleto],
-        ["[data-jugador-dni]", `D.N.I.: ${Number(socio.dni).toLocaleString("es-AR")}`],
-        ["[data-jugador-nacimiento]", `Nac.: ${dia}/${mes}/${anio}`]
-      ];
-      jugador.forEach(([selector, valor]) => escribirEnCarnet($(selector), valor));
-      $("[data-carnet-jugador-titulo]").textContent = `Carnet de jugador de ${DISCIPLINAS[socio.disciplina]}, ${nombreCompleto}`;
+      const [anio, mes, dia] = ficha.fecha_nacimiento.split("-");
+      escribirEnCarnet(en("[data-jugador-disciplina]"), disciplina);
+      escribirEnCarnet(en("[data-jugador-nombre]"), nombreCompleto);
+      escribirEnCarnet(en("[data-jugador-dni]"), `D.N.I.: ${Number(ficha.dni).toLocaleString("es-AR")}`);
+      escribirEnCarnet(en("[data-jugador-nacimiento]"), `Nac.: ${dia}/${mes}/${anio}`);
+      carnetJugador.querySelector("svg").setAttribute("aria-label", `Carnet de jugador de ${DISCIPLINAS[ficha.disciplina]}, ${nombreCompleto}`);
     }
 
+    let fotoUrl = "";
+    try {
+      if (ficha.foto_path) fotoUrl = await urlFirmada("fotos-socios", ficha.foto_path);
+    } catch (error) {
+      console.error("No se pudo cargar la foto del carnet:", error);
+    }
+    nodo.querySelectorAll("[data-carnet-foto]").forEach(foto => foto.setAttribute("href", fotoUrl));
+
+    const archivo = tipo => `carnet-${tipo}-${ficha.dni}-${nombreCompleto.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[^a-z0-9]+/g, "-")}.png`;
+    carnetSocio.querySelector("[data-descargar]").addEventListener("click", event => descargarCarnet(carnetSocio.querySelector("svg"), archivo("socio"), event.currentTarget));
+    carnetJugador.querySelector("[data-descargar]").addEventListener("click", event => descargarCarnet(carnetJugador.querySelector("svg"), archivo("jugador"), event.currentTarget));
+    en("[data-imprimir]").addEventListener("click", () => imprimirCarnets(nodo));
+    return nodo;
+  };
+
+  // Imprime solo estos carnets (los de este socio), en tamaño tarjeta.
+  const imprimirCarnets = nodo => {
+    document.querySelectorAll(".carnets-imprimir").forEach(otro => otro.classList.remove("carnets-imprimir"));
+    nodo.classList.add("carnets-imprimir");
+    window.addEventListener("afterprint", () => nodo.classList.remove("carnets-imprimir"), { once: true });
+    window.print();
+  };
+
+  const cargarImagen = src => new Promise((listo, fallo) => {
+    const imagen = new Image();
+    imagen.onload = () => listo(imagen);
+    imagen.onerror = () => fallo(new Error(`No se pudo cargar ${src}`));
+    imagen.src = src;
+  });
+
+  // Dibuja el carnet en un lienzo (al doble de tamaño, para imprimir nítido) y lo baja como PNG.
+  const descargarCarnet = async (svg, nombreArchivo, boton) => {
+    const textoBoton = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = "Preparando…";
+    try {
+      const escala = 2;
+      const lienzo = document.createElement("canvas");
+      lienzo.width = 1134 * escala;
+      lienzo.height = 738 * escala;
+      const ctx = lienzo.getContext("2d");
+      ctx.scale(escala, escala);
+      const [fondo, foto] = svg.querySelectorAll("image");
+      ctx.drawImage(await cargarImagen(fondo.getAttribute("href")), 0, 0, 1134, 738);
+
+      const fotoUrl = foto.getAttribute("href");
+      if (fotoUrl) {
+        // La foto se baja como archivo local para que el lienzo se pueda exportar.
+        const blob = await (await fetch(fotoUrl)).blob();
+        const local = URL.createObjectURL(blob);
+        const imagen = await cargarImagen(local).finally(() => setTimeout(() => URL.revokeObjectURL(local), 1000));
+        const [x, y, w, h] = ["x", "y", "width", "height"].map(a => Number(foto.getAttribute(a)));
+        // Recorte "cover" como en el SVG (preserveAspectRatio slice).
+        const proporcion = Math.max(w / imagen.width, h / imagen.height);
+        const sw = w / proporcion, sh = h / proporcion;
+        const capa = document.createElement("canvas");
+        capa.width = lienzo.width;
+        capa.height = lienzo.height;
+        const c2 = capa.getContext("2d");
+        c2.scale(escala, escala);
+        c2.drawImage(imagen, (imagen.width - sw) / 2, (imagen.height - sh) / 2, sw, sh, x, y, w, h);
+        // Bordes difuminados: misma máscara que el SVG (rectángulo 62,266 408×408 con desenfoque 9).
+        const mascara = document.createElement("canvas");
+        mascara.width = lienzo.width;
+        mascara.height = lienzo.height;
+        const c3 = mascara.getContext("2d");
+        c3.scale(escala, escala);
+        c3.shadowColor = "#fff";
+        c3.shadowBlur = 18 * escala; // el desenfoque de la sombra no se escala con ctx.scale
+        c3.shadowOffsetX = 4000 * escala;
+        c3.fillRect(62 - 4000, 266, 408, 408); // el rectángulo queda fuera; solo se ve su sombra borrosa
+        c2.setTransform(1, 0, 0, 1, 0, 0);
+        c2.globalCompositeOperation = "destination-in";
+        c2.drawImage(mascara, 0, 0);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(capa, 0, 0);
+        ctx.restore();
+      }
+
+      // Textos con el mismo estilo que en pantalla (letra, tamaño, color y borde blanco).
+      svg.querySelectorAll("text").forEach(texto => {
+        if (!texto.textContent) return;
+        const estilo = getComputedStyle(texto);
+        ctx.font = `italic 700 ${estilo.fontSize} ${estilo.fontFamily}`;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = parseFloat(estilo.strokeWidth);
+        ctx.strokeStyle = estilo.stroke;
+        ctx.fillStyle = estilo.fill;
+        const x = Number(texto.getAttribute("x")), y = Number(texto.getAttribute("y"));
+        ctx.strokeText(texto.textContent, x, y);
+        ctx.fillText(texto.textContent, x, y);
+      });
+
+      const png = await new Promise(listo => lienzo.toBlob(listo, "image/png"));
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(png);
+      enlace.download = nombreArchivo;
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 2000);
+    } catch (error) {
+      console.error("No se pudo descargar el carnet:", error);
+      window.alert("No se pudo descargar el carnet. Probá con «Imprimir / guardar PDF».");
+    } finally {
+      boton.disabled = false;
+      boton.textContent = textoBoton;
+    }
+  };
+
+  const pintarCarnet = async () => {
+    await crearCarnets($("[data-carnets-propios]"), socio);
     $("[data-carnet-mes]").textContent = nombreMes(periodoActual());
     const estado = estadoCuotaDelMes();
     const cuota = $("[data-carnet-cuota]");
     cuota.textContent = estado.texto;
     cuota.className = `carnet-estado carnet-estado-${estado.clase}`;
-
-    let fotoUrl = "";
-    try {
-      if (socio.foto_path) fotoUrl = await urlFirmada("fotos-socios", socio.foto_path);
-    } catch (error) {
-      console.error("No se pudo cargar la foto del carnet:", error);
-    }
-    $$("[data-carnet-foto]").forEach(foto => foto.setAttribute("href", fotoUrl));
   };
-
-  $("[data-imprimir]").addEventListener("click", () => window.print());
 
   // ----- Cambiar contraseña (útil si un directivo le cargó la cuenta) -----
   const formClave = $('[data-form="clave"]');
@@ -523,7 +630,7 @@
   // Lo que usa el panel de directivos (socios-directivos.js).
   window.ClubRocaSocios = {
     sb, config, DISCIPLINAS, CUOTA_JUGADOR, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
-    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo
+    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets
   };
 
   $("[data-salir]").addEventListener("click", async () => {

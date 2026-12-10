@@ -6,7 +6,7 @@
   const panel = document.querySelector("[data-directivos]");
   if (!C || !panel) return;
   const { sb, config, DISCIPLINAS, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
-    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo } = C;
+    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets } = C;
 
   const $ = (selector, root = panel) => root.querySelector(selector);
   const $$ = (selector, root = panel) => Array.from(root.querySelectorAll(selector));
@@ -228,12 +228,13 @@
       mostrarError(form, "");
       ocupado(form, true, "Guardando…");
       try {
-        const archivo = form.foto.files[0];
-        if (archivo) cambios.foto_path = await subirFoto(s.id, archivo);
+        // Primero los datos y después la foto: si la foto falla, el socio igual queda guardado.
         const { error: errorGuardar } = await sb.from("socios").update(cambios).eq("id", s.id);
         if (errorGuardar) throw errorGuardar;
+        const problemaFoto = await guardarFoto(s.id, form.foto.files[0]);
         await abrirFicha(s.id);
-        $("[data-ficha-ok]", ficha).hidden = false;
+        if (problemaFoto) mostrarError($("form", ficha), `Se guardaron los datos, pero no la foto. ${problemaFoto}`);
+        else $("[data-ficha-ok]", ficha).hidden = false;
       } catch (errorGuardar) {
         mostrarError(form, traducirError(errorGuardar));
       } finally {
@@ -266,6 +267,7 @@
       )
     )));
 
+    const carnets = el("div", { class: "directivos-carnets" });
     ficha.replaceChildren(
       el("div", { class: "directivos-ficha-head" },
         fotoMiniatura(s),
@@ -277,6 +279,9 @@
         el("button", { type: "button", class: "socios-link directivos-volver", onclick: () => { ficha.hidden = true; formBuscar.q.focus(); } }, "Cerrar ficha")
       ),
       form,
+      el("h3", { class: "socios-subtitulo" }, "Carnet"),
+      ...(s.estado === "activo" ? [] : [el("p", { class: "socios-aviso" }, "Este socio todavía no está activo: el carnet se ve igual, pero conviene aprobar el alta antes de entregarlo.")]),
+      carnets,
       el("h3", { class: "socios-subtitulo" }, "Pagos"),
       cuota.monto
         ? el("div", { class: "directivos-registrar" },
@@ -295,6 +300,10 @@
         el("button", { type: "button", class: "directivos-eliminar", onclick: event => eliminarSocio(s, event.currentTarget) }, "Eliminar socio")
       )
     );
+    crearCarnets(carnets, s).catch(error => {
+      console.error(error);
+      carnets.replaceChildren(el("p", { class: "socios-error" }, "No se pudo armar el carnet."));
+    });
     if (avisoPago) {
       okPago.textContent = avisoPago;
       okPago.hidden = false;
@@ -337,6 +346,19 @@
       boton.textContent = "Eliminar socio";
       if (/No se puede eliminar|No podés eliminar/.test(error.message)) avisar("No se puede eliminar a un directivo (ni a uno mismo).");
       else avisar(traducirError(error), error);
+    }
+  };
+
+  // Sube la foto y la asigna al socio. Devuelve el problema (texto) o null si salió bien.
+  const guardarFoto = async (socioId, archivo) => {
+    if (!archivo) return null;
+    try {
+      const foto_path = await subirFoto(socioId, archivo);
+      const { error } = await sb.from("socios").update({ foto_path }).eq("id", socioId);
+      if (error) throw error;
+      return null;
+    } catch (error) {
+      return traducirError(error);
     }
   };
 
@@ -401,12 +423,12 @@
         numero_carnet: formCargar.numero_carnet.value.trim() || null,
         disciplina: formCargar.disciplina.value || null
       };
-      const archivo = formCargar.foto.files[0];
-      if (archivo) cambios.foto_path = await subirFoto(id, archivo);
       const { error: errorAlta } = await sb.from("socios").update(cambios).eq("id", id);
       if (errorAlta) throw errorAlta;
+      const problemaFoto = await guardarFoto(id, formCargar.foto.files[0]);
 
-      ok.textContent = `Listo: ${tipoTitulo(`${datos.nombre} ${datos.apellido}`)} quedó cargado y activo. Entra con DNI ${datos.dni} y contraseña ${password}.`;
+      ok.textContent = `Listo: ${tipoTitulo(`${datos.nombre} ${datos.apellido}`)} quedó cargado y activo. Entra con DNI ${datos.dni} y contraseña ${password}.`
+        + (problemaFoto ? ` La foto no se pudo subir (${problemaFoto}): cargala después desde su ficha.` : "");
       ok.hidden = false;
       formCargar.reset();
       claveTocada = false;

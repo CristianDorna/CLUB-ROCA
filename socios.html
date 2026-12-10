@@ -60,6 +60,47 @@
     </section>
 
     <div class="socios-app" data-socios-app>
+      <!-- Carnets: plantillas del club (1134×738) con la foto y los datos encima.
+           Se copian para la cuenta del socio y para la ficha en el panel de directivos (socios.js). -->
+      <svg class="carnet-defs" aria-hidden="true" focusable="false" width="0" height="0">
+        <defs>
+          <filter id="carnet-difuminado" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
+          <mask id="carnet-mascara-foto" maskUnits="userSpaceOnUse" x="0" y="0" width="1134" height="738">
+            <rect x="62" y="266" width="408" height="408" rx="6" fill="#fff" filter="url(#carnet-difuminado)"/>
+          </mask>
+        </defs>
+      </svg>
+      <template data-plantilla-carnets>
+        <div class="carnets">
+          <div class="carnets-acciones"><button class="socios-link" type="button" data-imprimir>Imprimir / guardar PDF</button></div>
+          <figure class="carnet-item" data-tipo="socio">
+            <svg class="carnet" viewBox="0 0 1134 738" role="img" aria-label="Carnet de socio">
+              <image href="fotos/carnet-plantilla.png" width="1134" height="738"/>
+              <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
+              <g class="carnet-valores">
+                <text x="687" y="316" data-carnet-categoria data-max="420"></text>
+                <text x="610" y="374" data-carnet-numero data-max="480"></text>
+                <text x="653" y="431" data-carnet-nombre data-max="460"></text>
+              </g>
+            </svg>
+            <figcaption><button class="socios-link" type="button" data-descargar>Descargar imagen</button></figcaption>
+          </figure>
+          <figure class="carnet-item" data-tipo="jugador" hidden>
+            <svg class="carnet" viewBox="0 0 1134 738" role="img" aria-label="Carnet de jugador">
+              <image href="fotos/carnet-jugador-plantilla.png" width="1134" height="738"/>
+              <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
+              <g class="carnet-valores carnet-valores-jugador">
+                <text x="542" y="288" class="carnet-disciplina" data-jugador-disciplina data-max="470"></text>
+                <text x="543" y="346" data-jugador-nombre data-max="470"></text>
+                <text x="542" y="403" data-jugador-dni data-max="470"></text>
+                <text x="543" y="461" data-jugador-nacimiento data-max="470"></text>
+              </g>
+            </svg>
+            <figcaption><button class="socios-link" type="button" data-descargar>Descargar imagen</button></figcaption>
+          </figure>
+        </div>
+      </template>
+
       <p class="socios-cargando" data-view="cargando">Cargando…</p>
 
       <section class="socios-box" data-view="sin-configurar" hidden>
@@ -230,41 +271,8 @@
 
         <!-- Carnet -->
         <section class="socios-box" data-bloque="carnet" hidden>
-          <div class="socios-box-head">
-            <h2>Mi carnet</h2>
-            <button class="socios-link" type="button" data-imprimir>Imprimir / guardar PDF</button>
-          </div>
-          <div class="carnets">
-          <!-- Plantilla del carnet (fotos/carnet-plantilla.png, 1134×738) con la foto y los datos encima -->
-          <svg class="carnet" data-carnet viewBox="0 0 1134 738" role="img" aria-labelledby="carnet-titulo">
-            <title id="carnet-titulo" data-carnet-titulo>Carnet de socio</title>
-            <defs>
-              <filter id="carnet-difuminado" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
-              <mask id="carnet-mascara-foto" maskUnits="userSpaceOnUse" x="0" y="0" width="1134" height="738">
-                <rect x="62" y="266" width="408" height="408" rx="6" fill="#fff" filter="url(#carnet-difuminado)"/>
-              </mask>
-            </defs>
-            <image href="fotos/carnet-plantilla.png" width="1134" height="738"/>
-            <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
-            <g class="carnet-valores">
-              <text x="687" y="316" data-carnet-categoria data-max="420"></text>
-              <text x="610" y="374" data-carnet-numero data-max="480"></text>
-              <text x="653" y="431" data-carnet-nombre data-max="460"></text>
-            </g>
-          </svg>
-          <!-- Carnet de jugador (fotos/carnet-jugador-plantilla.png): disciplina, nombre, DNI y nacimiento -->
-          <svg class="carnet" data-carnet-jugador viewBox="0 0 1134 738" role="img" aria-labelledby="carnet-jugador-titulo" hidden>
-            <title id="carnet-jugador-titulo" data-carnet-jugador-titulo>Carnet de jugador</title>
-            <image href="fotos/carnet-jugador-plantilla.png" width="1134" height="738"/>
-            <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
-            <g class="carnet-valores carnet-valores-jugador">
-              <text x="542" y="288" class="carnet-disciplina" data-jugador-disciplina data-max="470"></text>
-              <text x="543" y="346" data-jugador-nombre data-max="470"></text>
-              <text x="542" y="403" data-jugador-dni data-max="470"></text>
-              <text x="543" y="461" data-jugador-nacimiento data-max="470"></text>
-            </g>
-          </svg>
-          </div>
+          <h2>Mi carnet</h2>
+          <div data-carnets-propios></div>
           <p class="carnet-cuota">Cuota de <span data-carnet-mes></span>: <b data-carnet-cuota></b></p>
         </section>
 

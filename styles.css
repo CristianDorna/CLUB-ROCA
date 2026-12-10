@@ -483,7 +483,17 @@ img { display: block; max-width: 100%; }
 /* Carnet: plantilla del club con la foto y los datos encima */
 .carnet { display: block; width: min(100%, 620px); height: auto; border-radius: 14px; box-shadow: 0 18px 40px rgba(14, 26, 65, .25); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .carnet-valores text { fill: #e30613; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; paint-order: stroke fill; font: italic 700 46px "Arimo", Arial, sans-serif; }
-.carnet[hidden] { display: none; }
+.carnet-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.carnet-item { margin: 0; }
+.carnet-item[hidden] { display: none; }
+.carnet-item figcaption { margin-top: 8px; }
+.carnets-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.carnets-acciones, .carnet-item { grid-column: auto; }
+.carnets-dos .carnets-acciones { grid-column: 1 / -1; }
+.carnets button { padding: 8px 12px; border: 1px solid var(--navy, #0e1a41); border-radius: 6px; background: #fff; color: var(--navy, #0e1a41); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.carnets button:hover { background: #eef1f8; }
+.carnets button:disabled { opacity: .6; cursor: wait; }
+.directivos-carnets { margin-bottom: 18px; }
 .carnets { display: grid; gap: 18px; }
 .carnets-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .carnets-dos .carnet { width: 100%; }
@@ -522,8 +532,9 @@ img { display: block; max-width: 100%; }
 
 @media print {
   body * { visibility: hidden; }
-  .carnets, .carnets .carnet, .carnets .carnet * { visibility: visible; }
-  .carnets { position: absolute; top: 0; left: 0; display: grid; grid-template-columns: 85.6mm; gap: 6mm; }
-  .carnets .carnet { width: 85.6mm; border-radius: 3mm; box-shadow: none; }
+  .carnets-imprimir .carnet, .carnets-imprimir .carnet *, .carnet-defs * { visibility: visible; } /* la máscara de la foto también */
+  .carnets-imprimir { position: absolute; top: 0; left: 0; display: grid; grid-template-columns: 85.6mm; gap: 6mm; }
+  .carnets-imprimir .carnets-acciones, .carnets-imprimir figcaption { display: none; }
+  .carnets-imprimir .carnet { width: 85.6mm; border-radius: 3mm; box-shadow: none; }
   .carnet-cuota { display: none; }
 }

@@ -146,3 +146,106 @@
     }
   });
 })();
+(() => {
+  // Álbum de fotos: cada tarjeta con una lista [data-album] se abre a pantalla completa.
+  const albums = document.querySelectorAll("[data-album]");
+  if (!albums.length) return;
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "album";
+  dialog.innerHTML = `
+    <div class="album-head">
+      <strong class="album-title"></strong>
+      <span class="album-count" aria-live="polite"></span>
+      <button type="button" class="album-close" aria-label="Cerrar álbum">✕</button>
+    </div>
+    <figure class="album-stage">
+      <img class="album-photo" alt="">
+      <figcaption class="album-caption"></figcaption>
+    </figure>
+    <button type="button" class="album-nav album-prev" aria-label="Foto anterior">‹</button>
+    <button type="button" class="album-nav album-next" aria-label="Foto siguiente">›</button>
+    <div class="album-thumbs"></div>`;
+  document.body.append(dialog);
+
+  const $ = selector => dialog.querySelector(selector);
+  const photo = $(".album-photo");
+  const thumbs = $(".album-thumbs");
+  let fotos = [];
+  let actual = 0;
+  let volverA = null;
+
+  const mostrar = indice => {
+    actual = (indice + fotos.length) % fotos.length;
+    const foto = fotos[actual];
+    photo.src = foto.src;
+    photo.alt = foto.alt;
+    $(".album-caption").textContent = foto.alt;
+    $(".album-count").textContent = fotos.length > 1 ? `${actual + 1} / ${fotos.length}` : "";
+    thumbs.querySelectorAll("button").forEach((boton, i) => boton.setAttribute("aria-current", String(i === actual)));
+    thumbs.children[actual]?.scrollIntoView({ block: "nearest", inline: "center" });
+  };
+
+  const abrir = (lista, indice = 0) => {
+    fotos = Array.from(lista.querySelectorAll("a")).map(a => ({ src: a.href, alt: a.textContent.trim() }));
+    $(".album-title").textContent = lista.dataset.album;
+    dialog.classList.toggle("album-una", fotos.length < 2);
+    thumbs.replaceChildren(...fotos.map((foto, i) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.setAttribute("aria-label", `Foto ${i + 1}: ${foto.alt}`);
+      boton.innerHTML = `<img src="${foto.src}" alt="" loading="lazy">`;
+      boton.addEventListener("click", () => mostrar(i));
+      return boton;
+    }));
+    volverA = document.activeElement;
+    dialog.showModal();
+    document.documentElement.classList.add("album-abierto");
+    mostrar(indice);
+  };
+
+  $(".album-close").addEventListener("click", () => dialog.close());
+  $(".album-prev").addEventListener("click", () => mostrar(actual - 1));
+  $(".album-next").addEventListener("click", () => mostrar(actual + 1));
+  dialog.addEventListener("close", () => {
+    document.documentElement.classList.remove("album-abierto");
+    photo.removeAttribute("src");
+    volverA?.focus();
+  });
+  // Tocar el fondo oscuro cierra el álbum.
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog || event.target.classList.contains("album-stage")) dialog.close();
+  });
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") mostrar(actual - 1);
+    if (event.key === "ArrowRight") mostrar(actual + 1);
+  });
+  // Deslizar con el dedo para pasar de foto.
+  let inicioX = null;
+  photo.addEventListener("touchstart", event => { inicioX = event.touches[0].clientX; }, { passive: true });
+  photo.addEventListener("touchend", event => {
+    if (inicioX === null) return;
+    const dx = event.changedTouches[0].clientX - inicioX;
+    inicioX = null;
+    if (Math.abs(dx) > 40) mostrar(actual + (dx < 0 ? 1 : -1));
+  });
+
+  albums.forEach(lista => {
+    const tarjeta = lista.closest("article") || lista.parentElement;
+    const cantidad = lista.querySelectorAll("a").length;
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "album-open";
+    boton.setAttribute("aria-label", `Ver ${cantidad === 1 ? "la foto" : `las ${cantidad} fotos`} de ${lista.dataset.album}`);
+    if (cantidad > 1) boton.innerHTML = `<span class="album-badge" aria-hidden="true">${cantidad} fotos</span>`;
+    boton.addEventListener("click", () => abrir(lista));
+    tarjeta.append(boton);
+    // Los enlaces de la lista quedan para quien navega sin JavaScript; con el álbum se abren adentro.
+    lista.addEventListener("click", event => {
+      const enlace = event.target.closest("a");
+      if (!enlace) return;
+      event.preventDefault();
+      abrir(lista, Array.from(lista.querySelectorAll("a")).indexOf(enlace));
+    });
+  });
+})();

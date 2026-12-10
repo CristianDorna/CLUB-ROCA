@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v15";
+const CACHE_NAME = "club-roca-v17";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -47,7 +47,12 @@ const APP_FILES = [
   "./fotos/pileta socios temporada 26-27.jpg",
   "./fotos/taekwondo 2.jpg",
   "./fotos/taekwondo.jpg",
-  "./fotos/vestuarios nuevos.jpg"
+  "./fotos/vestuarios nuevos.jpg",
+  "./fotos/parrilla y estacionamiento.jpeg",
+  "./fotos/parrilla fondo 1.jpeg",
+  "./fotos/parrilla fondo 2.jpeg",
+  "./fotos/natatorio 1.jpg",
+  "./fotos/natatorio 2.jpg"
 ];
 
 self.addEventListener("install", event => {

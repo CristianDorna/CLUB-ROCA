@@ -422,6 +422,64 @@ img { display: block; max-width: 100%; }
 .socios-pago-en_revision { color: #9a6400; }
 .socios-pago-rechazado { color: #b3221e; }
 
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.socios-ok { margin: 0; color: #1d7a3e; font-size: 13px; font-weight: 600; }
+.socios-ok[hidden] { display: none; }
+
+/* Cuenta: cambiar contraseña */
+.socios-cuenta { display: flex; align-items: flex-start; gap: 10px; }
+.socios-clave { position: relative; }
+.socios-clave summary { padding: 10px 14px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--navy); background: var(--white); font-size: 12px; font-weight: 700; list-style: none; cursor: pointer; }
+.socios-clave summary::-webkit-details-marker { display: none; }
+.socios-clave[open] summary { border-color: var(--blue); }
+.socios-clave .socios-form { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; width: 280px; padding: 18px; background: var(--white); border: 1px solid #e3e4ea; border-radius: 6px; box-shadow: 0 16px 36px rgba(14, 26, 65, .16); }
+
+/* Panel de directivos */
+.directivos { border-top: 4px solid var(--red); }
+.directivos > h2 { margin-top: 8px; }
+.directivos-tabs { margin-top: 18px; }
+.directivos-contador:not(:empty) { display: inline-block; min-width: 20px; margin-left: 4px; padding: 1px 6px; color: var(--white); background: var(--red); border-radius: 999px; font-size: 11px; }
+.directivos .socios-subtitulo:first-child { margin-top: 0; }
+.directivos-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.directivos-item, .directivos-resultado { display: flex; align-items: center; gap: 14px; padding: 12px; background: #f7f8fc; border: 1px solid #e3e4ea; border-radius: 6px; }
+.directivos-resultado { width: 100%; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.directivos-resultado:hover { border-color: var(--blue); }
+.directivos-miniatura { flex: 0 0 auto; width: 48px; height: 64px; object-fit: cover; background: #eceef8; border-radius: 4px; }
+.directivos-item-datos { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.directivos-item-datos strong { color: var(--navy); font-size: 14px; }
+.directivos-item-datos span { color: var(--muted); font-size: 12px; }
+.directivos-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.directivos-aprobar, .directivos-rechazar { padding: 8px 12px; border: 0; border-radius: 4px; color: var(--white); font: 700 12px var(--font-body); cursor: pointer; }
+.directivos-aprobar { background: #1d7a3e; }
+.directivos-aprobar:hover { background: #166232; }
+.directivos-rechazar { color: #b3221e; background: #fbe9e8; }
+.directivos-rechazar:hover { background: #f6d3d1; }
+.directivos-aprobar:disabled { opacity: .6; }
+.directivos-input-corto { width: 130px; padding: 8px 10px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 13px var(--font-body); }
+.directivos-vacio { padding: 12px; color: var(--muted); font-size: 13px; }
+.directivos-busqueda { display: flex; gap: 10px; margin-bottom: 14px; }
+.directivos-busqueda input { flex: 1; max-width: 420px; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 15px var(--font-body); }
+.directivos-ficha { margin-top: 18px; padding-top: 18px; border-top: 1px solid #e3e4ea; }
+.directivos-ficha[hidden] { display: none; }
+.directivos-ficha .socios-form { margin-top: 16px; }
+.directivos-ficha-head { display: flex; align-items: flex-start; gap: 16px; }
+.directivos-ficha-head .directivos-miniatura { width: 72px; height: 96px; }
+.directivos-ficha-head h3 { margin: 0 0 6px; color: var(--navy); font: 600 22px var(--font-display); }
+.directivos-ficha-head p { margin: 0 0 4px; color: var(--muted); font-size: 13px; }
+.directivos-volver { margin-left: auto; }
+.directivos-registrar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+.directivos-registrar label { display: grid; gap: 6px; color: var(--navy); font-size: 12px; font-weight: 700; }
+.directivos-registrar input { padding: 11px 12px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 14px var(--font-body); }
+.directivos-registrar .socios-ayuda { flex-basis: 100%; }
+.directivos-ficha .socios-pagos li { align-items: center; }
+.directivos-peligro { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; padding: 16px; border: 1px solid #f1c4c2; border-radius: 6px; background: #fdf3f2; }
+.directivos-peligro strong { color: #b3221e; font-size: 14px; }
+.directivos-peligro p { margin: 4px 0 0; }
+.directivos-eliminar { flex: 0 0 auto; padding: 10px 14px; border: 1px solid #b3221e; border-radius: 4px; color: #b3221e; background: var(--white); font: 700 12px var(--font-body); cursor: pointer; }
+.directivos-eliminar:hover { color: var(--white); background: #b3221e; }
+.directivos-eliminar:disabled { opacity: .6; cursor: wait; }
+.directivos-eliminado { color: #1d7a3e; font-weight: 600; }
+
 /* Carnet: plantilla del club con la foto y los datos encima */
 .carnet { display: block; width: min(100%, 620px); height: auto; border-radius: 14px; box-shadow: 0 18px 40px rgba(14, 26, 65, .25); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .carnet-valores text { fill: #e30613; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; paint-order: stroke fill; font: italic 700 46px "Arimo", Arial, sans-serif; }
@@ -450,6 +508,13 @@ img { display: block; max-width: 100%; }
   .socios-box-head { align-items: flex-start; flex-direction: column; gap: 6px; }
   .carnet { border-radius: 8px; }
   .carnets-dos, .socios-tipo { grid-template-columns: 1fr; }
+  .socios-cuenta { flex-wrap: wrap; }
+  .socios-clave .socios-form { right: auto; left: 0; width: min(280px, 90vw); }
+  .directivos-tabs button { padding: 10px 6px; font-size: 12px; }
+  .directivos-item { flex-wrap: wrap; }
+  .directivos-acciones { justify-content: flex-start; width: 100%; }
+  .directivos-ficha-head { flex-wrap: wrap; }
+  .directivos-busqueda .socios-submit { padding: 12px 14px; }
 }
 @media (max-width: 420px) {
   .site-header .brand span { display: none; }

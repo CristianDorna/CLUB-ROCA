@@ -18,6 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
   <script src="socios-config.js" defer></script>
   <script src="socios.js" defer></script>
+  <script src="socios-directivos.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -106,8 +107,83 @@
             <h2 data-saludo></h2>
             <p data-estado-texto></p>
           </div>
-          <button class="socios-salir" type="button" data-salir>Cerrar sesión</button>
+          <div class="socios-cuenta">
+            <details class="socios-clave">
+              <summary>Cambiar contraseña</summary>
+              <form class="socios-form" data-form="clave" novalidate>
+                <label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+                <label>Repetir contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>
+                <p class="socios-error" role="alert" data-error></p>
+                <p class="socios-ok" role="status" data-clave-ok hidden>Listo, la contraseña se cambió.</p>
+                <button class="socios-submit" type="submit">Guardar</button>
+              </form>
+            </details>
+            <button class="socios-salir" type="button" data-salir>Cerrar sesión</button>
+          </div>
         </div>
+
+        <!-- Panel de directivos (solo se ve si la cuenta es de un directivo; ver socios-directivos.js) -->
+        <section class="socios-box directivos" data-directivos hidden>
+          <div class="section-kicker">DIRECTIVOS</div>
+          <h2>Panel de directivos</h2>
+          <div class="socios-tabs directivos-tabs" role="tablist" aria-label="Panel de directivos">
+            <button type="button" role="tab" id="dtab-revisar" aria-controls="dpanel-revisar" aria-selected="true" data-dtab="revisar">Para revisar <span class="directivos-contador" data-contador></span></button>
+            <button type="button" role="tab" id="dtab-buscar" aria-controls="dpanel-buscar" aria-selected="false" data-dtab="buscar" tabindex="-1">Buscar socio</button>
+            <button type="button" role="tab" id="dtab-cargar" aria-controls="dpanel-cargar" aria-selected="false" data-dtab="cargar" tabindex="-1">Cargar socio</button>
+          </div>
+
+          <div id="dpanel-revisar" role="tabpanel" aria-labelledby="dtab-revisar" data-dpanel="revisar">
+            <h3 class="socios-subtitulo">Solicitudes de alta</h3>
+            <ul class="directivos-lista" data-altas></ul>
+            <h3 class="socios-subtitulo">Pagos por revisar</h3>
+            <ul class="directivos-lista" data-pagos-revisar></ul>
+          </div>
+
+          <div id="dpanel-buscar" role="tabpanel" aria-labelledby="dtab-buscar" data-dpanel="buscar" hidden>
+            <form class="directivos-busqueda" data-form="buscar" role="search">
+              <label class="visually-hidden" for="buscar-socio">DNI, apellido o nombre</label>
+              <input id="buscar-socio" name="q" type="search" placeholder="DNI, apellido o nombre" autocomplete="off">
+              <button class="socios-submit" type="submit">Buscar</button>
+            </form>
+            <ul class="directivos-lista" data-resultados></ul>
+            <div class="directivos-ficha" data-ficha hidden></div>
+          </div>
+
+          <div id="dpanel-cargar" role="tabpanel" aria-labelledby="dtab-cargar" data-dpanel="cargar" hidden>
+            <p class="socios-ayuda">Para socios que no tienen cuenta. Queda dado de alta y aprobado. Pasale el DNI y la contraseña inicial: con eso entra y después la puede cambiar.</p>
+            <form class="socios-form" data-form="cargar" novalidate>
+              <div class="socios-form-grid">
+                <label>Nombre<input name="nombre" required></label>
+                <label>Apellido<input name="apellido" required></label>
+                <label>DNI<input name="dni" inputmode="numeric" placeholder="Sin puntos" required></label>
+                <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" required></label>
+                <label>Teléfono<input name="telefono" type="tel" placeholder="Opcional"></label>
+                <label>N.º de carnet<input name="numero_carnet" placeholder="Ej. 962/3 (opcional)"></label>
+                <label>Tipo
+                  <select name="disciplina">
+                    <option value="">Solo socio</option>
+                    <option value="futbol-infantil">Jugador · Fútbol infantil</option>
+                    <option value="futbol-femenino">Jugador · Fútbol femenino</option>
+                    <option value="arqueria">Jugador · Arquería</option>
+                    <option value="taekwondo">Jugador · Taekwondo</option>
+                  </select>
+                </label>
+                <label>Contraseña inicial<input name="password" required minlength="8" autocomplete="off"></label>
+              </div>
+              <div class="socios-foto">
+                <div class="socios-foto-marco"><img alt="Vista previa de la foto" data-cargar-foto-previa hidden><span data-cargar-foto-vacio>Foto</span></div>
+                <div>
+                  <h3>Foto para el carnet</h3>
+                  <p class="socios-ayuda">De frente y con fondo liso. Si no la tenés ahora, la podés agregar después desde "Buscar socio".</p>
+                  <label class="socios-archivo">Elegir o sacar foto<input name="foto" type="file" accept="image/*"></label>
+                </div>
+              </div>
+              <p class="socios-error" role="alert" data-error></p>
+              <p class="socios-ok" role="status" data-cargar-ok hidden></p>
+              <button class="socios-submit" type="submit">Cargar socio</button>
+            </form>
+          </div>
+        </section>
 
         <!-- Hacerse socio -->
         <section class="socios-box" data-bloque="alta" hidden>

@@ -82,7 +82,7 @@
     if (/Failed to fetch|NetworkError/i.test(mensaje)) return "No hay conexión. Revisá internet y probá de nuevo.";
     if (/Database error saving new user/i.test(mensaje)) return "No pudimos crear la cuenta. Revisá los datos o consultá en la secretaría del club.";
     // Mensajes propios de supabase/setup.sql, ya escritos para el socio.
-    if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada)/.test(mensaje)) return `${mensaje}.`;
+    if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada|Solo los directivos|No hay ningún socio|El mes tiene que ser|No existe ese socio|No podés eliminar|No se puede eliminar)/.test(mensaje)) return `${mensaje}.`;
     console.error(error);
     return "Algo salió mal. Probá de nuevo en un rato.";
   };
@@ -213,10 +213,14 @@
   };
 
   const cargarPanel = async () => {
-    const [{ data: ficha, error: errorFicha }, { data: listaPagos, error: errorPagos }] = await Promise.all([
-      sb.from("socios").select("*").maybeSingle(),
-      sb.from("pagos").select("id, periodo, monto, estado, creado_at").order("periodo", { ascending: false }).order("creado_at", { ascending: false })
+    // Filtrar por el usuario: un directivo puede ver todas las fichas y todos los pagos.
+    const [{ data: ficha, error: errorFicha }, { data: listaPagos, error: errorPagos }, { data: directivo }] = await Promise.all([
+      sb.from("socios").select("*").eq("id", usuarioActual).maybeSingle(),
+      sb.from("pagos").select("id, periodo, monto, estado, creado_at").eq("socio_id", usuarioActual)
+        .order("periodo", { ascending: false }).order("creado_at", { ascending: false }),
+      sb.rpc("es_directivo")
     ]);
+    window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: directivo === true } }));
     if (errorFicha || errorPagos || !ficha) {
       console.error(errorFicha || errorPagos || "Sin ficha de socio");
       $("[data-saludo]").textContent = "No pudimos cargar tus datos";
@@ -232,13 +236,14 @@
   };
 
   // Cuota mensual: la de jugador reemplaza a la social (ya la incluye).
-  const cuotaDelSocio = () => {
-    if (socio.disciplina) {
-      return { monto: CUOTA_JUGADOR, detalle: `Jugador de ${DISCIPLINAS[socio.disciplina]?.toLowerCase()} (incluye la cuota social)` };
+  const cuotaDe = ficha => {
+    if (ficha.disciplina) {
+      return { monto: CUOTA_JUGADOR, detalle: `Jugador de ${DISCIPLINAS[ficha.disciplina]?.toLowerCase()} (incluye la cuota social)` };
     }
-    const categoria = categoriaDe(socio.fecha_nacimiento);
+    const categoria = categoriaDe(ficha.fecha_nacimiento);
     return { monto: categoria.cuota, detalle: `Categoría ${categoria.nombre}` };
   };
+  const cuotaDelSocio = () => cuotaDe(socio);
 
   const estadoCuotaDelMes = () => {
     const categoria = categoriaDe(socio.fecha_nacimiento);
@@ -498,6 +503,29 @@
 
   $("[data-imprimir]").addEventListener("click", () => window.print());
 
+  // ----- Cambiar contraseña (útil si un directivo le cargó la cuenta) -----
+  const formClave = $('[data-form="clave"]');
+  formClave.addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = formClave.password.value;
+    if (password.length < 8) return mostrarError(formClave, "La contraseña tiene que tener al menos 8 caracteres.");
+    if (password !== formClave.password2.value) return mostrarError(formClave, "Las contraseñas no coinciden.");
+    mostrarError(formClave, "");
+    ocupado(formClave, true, "Guardando…");
+    const { error } = await sb.auth.updateUser({ password });
+    ocupado(formClave, false);
+    if (error) return mostrarError(formClave, /different from the old/i.test(error.message) ? "La contraseña nueva tiene que ser distinta de la actual." : traducirError(error));
+    formClave.reset();
+    $("[data-clave-ok]").hidden = false;
+    setTimeout(() => { $("[data-clave-ok]").hidden = true; formClave.closest("details").open = false; }, 2500);
+  });
+
+  // Lo que usa el panel de directivos (socios-directivos.js).
+  window.ClubRocaSocios = {
+    sb, config, DISCIPLINAS, CUOTA_JUGADOR, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
+    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo
+  };
+
   $("[data-salir]").addEventListener("click", async () => {
     await sb.auth.signOut();
   });
@@ -515,6 +543,11 @@
       } else {
         socio = null;
         pagos = [];
+        window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: false } }));
+        formClave.reset();
+        mostrarError(formClave, "");
+        $("[data-clave-ok]").hidden = true;
+        formClave.closest("details").open = false;
         formIngresar.reset();
         formRegistro.reset();
         categoriaPrevia.textContent = "";

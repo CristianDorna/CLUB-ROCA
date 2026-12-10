@@ -1,0 +1,433 @@
+(() => {
+  // Panel de directivos: aprobar altas y pagos, buscar y editar socios, registrar pagos
+  // y cargar socios nuevos. Solo se muestra a las cuentas que están en la tabla "directivos";
+  // los permisos los controla la base (supabase/setup.sql), no esta página.
+  const C = window.ClubRocaSocios;
+  const panel = document.querySelector("[data-directivos]");
+  if (!C || !panel) return;
+  const { sb, config, DISCIPLINAS, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
+    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo } = C;
+
+  const $ = (selector, root = panel) => root.querySelector(selector);
+  const $$ = (selector, root = panel) => Array.from(root.querySelectorAll(selector));
+
+  // Crea un elemento con atributos y contenido (texto o elementos), sin usar innerHTML.
+  const el = (tag, attrs = {}, ...hijos) => {
+    const nodo = document.createElement(tag);
+    Object.entries(attrs).forEach(([clave, valor]) => {
+      if (valor === undefined || valor === null || valor === false) return;
+      if (clave.startsWith("on")) nodo.addEventListener(clave.slice(2), valor);
+      else if (clave === "class") nodo.className = valor;
+      else nodo.setAttribute(clave, valor === true ? "" : valor);
+    });
+    nodo.append(...hijos.flat().filter(hijo => hijo !== null && hijo !== undefined && hijo !== false));
+    return nodo;
+  };
+  const vacio = texto => el("li", { class: "directivos-vacio" }, texto);
+  const nombreDe = s => tipoTitulo(`${s.apellido} ${s.nombre}`);
+  const dniLindo = dni => Number(dni).toLocaleString("es-AR");
+  const tipoDe = s => s.disciplina ? `Jugador · ${DISCIPLINAS[s.disciplina]}` : "Solo socio";
+  const ESTADOS = { registrado: "Sin pedir alta", pendiente: "Alta pendiente", activo: "Activo", rechazado: "Rechazado" };
+  const ESTADOS_PAGO = { en_revision: "En revisión", aprobado: "Aprobado", rechazado: "Rechazado" };
+
+  const avisar = (mensaje, error) => {
+    if (error) console.error(error);
+    window.alert(mensaje);
+  };
+
+  // Abre un archivo privado (foto o comprobante) en otra pestaña.
+  const abrirArchivo = async (bucket, path) => {
+    const ventana = window.open("", "_blank"); // se abre ya, si no el navegador la bloquea
+    try {
+      const url = await urlFirmada(bucket, path);
+      if (ventana) ventana.location = url; else window.location.href = url;
+    } catch (error) {
+      ventana?.close();
+      avisar("No se pudo abrir el archivo.", error);
+    }
+  };
+
+  const fotoMiniatura = s => {
+    const img = el("img", { class: "directivos-miniatura", alt: `Foto de ${nombreDe(s)}`, loading: "lazy" });
+    if (s.foto_path) urlFirmada("fotos-socios", s.foto_path).then(url => { img.src = url; }).catch(() => {});
+    else img.src = "fotos/escudo.svg";
+    return img;
+  };
+
+  // ---------- Pestañas ----------
+  const tabs = $$("[data-dtab]");
+  const elegirTab = nombre => tabs.forEach(tab => {
+    const activa = tab.dataset.dtab === nombre;
+    tab.setAttribute("aria-selected", String(activa));
+    tab.tabIndex = activa ? 0 : -1;
+    $(`[data-dpanel="${tab.dataset.dtab}"]`).hidden = !activa;
+  });
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      elegirTab(tab.dataset.dtab);
+      if (tab.dataset.dtab === "revisar") cargarRevisar();
+    });
+    tab.addEventListener("keydown", event => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const paso = event.key === "ArrowRight" ? 1 : tabs.length - 1;
+      const siguiente = tabs[(tabs.indexOf(tab) + paso) % tabs.length];
+      siguiente.click();
+      siguiente.focus();
+    });
+  });
+
+  // ---------- Para revisar: altas y pagos ----------
+  const cargarRevisar = async () => {
+    const listaAltas = $("[data-altas]");
+    const listaPagos = $("[data-pagos-revisar]");
+    const [{ data: altas, error: errorAltas }, { data: pagos, error: errorPagos }] = await Promise.all([
+      sb.from("socios").select("*").eq("estado", "pendiente").order("solicitado_at", { ascending: true }),
+      sb.from("pagos").select("id, periodo, monto, estado, comprobante_path, creado_at, socios(id, nombre, apellido, dni)")
+        .eq("estado", "en_revision").order("creado_at", { ascending: true })
+    ]);
+    if (errorAltas || errorPagos) {
+      console.error(errorAltas || errorPagos);
+      listaAltas.replaceChildren(vacio("No se pudo cargar. Probá de nuevo."));
+      listaPagos.replaceChildren();
+      return;
+    }
+    const total = altas.length + pagos.length;
+    $("[data-contador]").textContent = total ? String(total) : "";
+
+    listaAltas.replaceChildren(...(altas.length ? altas.map(itemAlta) : [vacio("No hay solicitudes de alta pendientes.")]));
+    listaPagos.replaceChildren(...(pagos.length ? pagos.map(itemPago) : [vacio("No hay pagos para revisar.")]));
+  };
+
+  const itemAlta = s => {
+    const numero = el("input", { class: "directivos-input-corto", placeholder: "N.º de carnet", "aria-label": `Número de carnet de ${nombreDe(s)}`, value: s.numero_carnet || "" });
+    const categoria = categoriaDe(s.fecha_nacimiento);
+    return el("li", { class: "directivos-item" },
+      fotoMiniatura(s),
+      el("div", { class: "directivos-item-datos" },
+        el("strong", {}, nombreDe(s)),
+        el("span", {}, `DNI ${dniLindo(s.dni)} · ${edadDe(s.fecha_nacimiento)} años · ${categoria.nombre}`),
+        el("span", {}, `${tipoDe(s)} · ${cuotaDe(s).monto ? `${pesos.format(cuotaDe(s).monto)} por mes` : "sin cargo"}`)
+      ),
+      el("div", { class: "directivos-acciones" },
+        s.foto_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("fotos-socios", s.foto_path) }, "Ver foto"),
+        numero,
+        el("button", { type: "button", class: "directivos-aprobar", onclick: async event => {
+          event.currentTarget.disabled = true;
+          const { error } = await sb.from("socios").update({ estado: "activo", numero_carnet: numero.value.trim() || null, observacion: null }).eq("id", s.id);
+          if (error) return avisar(traducirError(error), error);
+          cargarRevisar();
+        } }, "Aprobar alta"),
+        el("button", { type: "button", class: "directivos-rechazar", onclick: async () => {
+          const motivo = window.prompt(`¿Por qué se rechaza el alta de ${nombreDe(s)}? El socio va a ver este aviso.`, "La foto tiene que ser de frente y con fondo liso.");
+          if (motivo === null) return;
+          const { error } = await sb.from("socios").update({ estado: "rechazado", observacion: motivo.trim() || null }).eq("id", s.id);
+          if (error) return avisar(traducirError(error), error);
+          cargarRevisar();
+        } }, "Rechazar")
+      )
+    );
+  };
+
+  const cambiarEstadoPago = async (pago, estado, alTerminar) => {
+    const { error } = await sb.from("pagos").update({ estado }).eq("id", pago.id);
+    if (error) return avisar(traducirError(error), error);
+    alTerminar();
+  };
+
+  const itemPago = pago => el("li", { class: "directivos-item" },
+    el("div", { class: "directivos-item-datos" },
+      el("strong", {}, nombreDe(pago.socios)),
+      el("span", {}, `DNI ${dniLindo(pago.socios.dni)} · ${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)}`)
+    ),
+    el("div", { class: "directivos-acciones" },
+      pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Ver comprobante"),
+      el("button", { type: "button", class: "directivos-aprobar", onclick: () => cambiarEstadoPago(pago, "aprobado", cargarRevisar) }, "Aprobar"),
+      el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, "rechazado", cargarRevisar) }, "Rechazar")
+    )
+  );
+
+  // ---------- Buscar y editar socio ----------
+  const formBuscar = $('[data-form="buscar"]');
+  const resultados = $("[data-resultados]");
+  const ficha = $("[data-ficha]");
+
+  formBuscar.addEventListener("submit", async event => {
+    event.preventDefault();
+    // Solo letras, números y espacios: el texto va dentro de un filtro de la base.
+    const q = formBuscar.q.value.normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").trim();
+    ficha.hidden = true;
+    if (q.length < 2) {
+      resultados.replaceChildren(vacio("Escribí al menos 2 letras o números."));
+      return;
+    }
+    const dni = limpiarDni(q);
+    const filtros = dni.length >= 3
+      ? `dni.ilike.%${dni}%`
+      : q.split(/\s+/).map(palabra => `apellido.ilike.%${palabra}%,nombre.ilike.%${palabra}%`).join(",");
+    const { data, error } = await sb.from("socios").select("*").or(filtros).order("apellido").order("nombre").limit(40);
+    if (error) {
+      console.error(error);
+      resultados.replaceChildren(vacio("No se pudo buscar. Probá de nuevo."));
+      return;
+    }
+    resultados.replaceChildren(...(data.length ? data.map(s => el("li", {},
+      el("button", { type: "button", class: "directivos-resultado", onclick: () => abrirFicha(s.id) },
+        fotoMiniatura(s),
+        el("span", { class: "directivos-item-datos" },
+          el("strong", {}, nombreDe(s)),
+          el("span", {}, `DNI ${dniLindo(s.dni)} · ${ESTADOS[s.estado]} · ${tipoDe(s)}${s.numero_carnet ? ` · N.º ${s.numero_carnet}` : ""}`)
+        )
+      )
+    )) : [vacio("No se encontró ningún socio. Podés cargarlo en «Cargar socio».")]));
+  });
+
+  const opciones = (valores, actual) => Object.entries(valores).map(([valor, texto]) =>
+    el("option", { value: valor, selected: valor === (actual ?? "") }, texto));
+
+  const abrirFicha = async (id, avisoPago) => {
+    const [{ data: s, error }, { data: pagos, error: errorPagos }] = await Promise.all([
+      sb.from("socios").select("*").eq("id", id).maybeSingle(),
+      sb.from("pagos").select("id, periodo, monto, estado, comprobante_path, creado_at").eq("socio_id", id)
+        .order("periodo", { ascending: false }).order("creado_at", { ascending: false })
+    ]);
+    if (error || errorPagos || !s) return avisar("No se pudo abrir la ficha.", error || errorPagos);
+    resultados.replaceChildren();
+    ficha.hidden = false;
+
+    const form = el("form", { class: "socios-form", novalidate: true },
+      el("div", { class: "socios-form-grid" },
+        el("label", {}, "Nombre", el("input", { name: "nombre", value: s.nombre, required: true })),
+        el("label", {}, "Apellido", el("input", { name: "apellido", value: s.apellido, required: true })),
+        el("label", {}, "Fecha de nacimiento", el("input", { name: "fecha_nacimiento", type: "date", value: s.fecha_nacimiento, required: true })),
+        el("label", {}, "Teléfono", el("input", { name: "telefono", type: "tel", value: s.telefono || "" })),
+        el("label", {}, "Estado", el("select", { name: "estado" }, opciones(ESTADOS, s.estado))),
+        el("label", {}, "N.º de carnet", el("input", { name: "numero_carnet", value: s.numero_carnet || "", placeholder: "Ej. 962/3" })),
+        el("label", {}, "Tipo", el("select", { name: "disciplina" },
+          opciones({ "": "Solo socio", ...Object.fromEntries(Object.entries(DISCIPLINAS).map(([k, v]) => [k, `Jugador · ${v}`])) }, s.disciplina))),
+        el("label", {}, "Aviso para el socio", el("input", { name: "observacion", value: s.observacion || "", placeholder: "Opcional (se muestra si está rechazado)" }))
+      ),
+      el("label", { class: "socios-archivo" }, "Cambiar foto", el("input", { name: "foto", type: "file", accept: "image/*" })),
+      el("p", { class: "socios-error", role: "alert", "data-error": true }),
+      el("p", { class: "socios-ok", role: "status", "data-ficha-ok": true, hidden: true }, "Cambios guardados."),
+      el("button", { class: "socios-submit", type: "submit" }, "Guardar cambios")
+    );
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const cambios = {
+        nombre: form.nombre.value.trim(),
+        apellido: form.apellido.value.trim(),
+        fecha_nacimiento: form.fecha_nacimiento.value,
+        telefono: form.telefono.value.trim() || null,
+        estado: form.estado.value,
+        numero_carnet: form.numero_carnet.value.trim() || null,
+        disciplina: form.disciplina.value || null,
+        observacion: form.observacion.value.trim() || null
+      };
+      if (!cambios.nombre || !cambios.apellido || !cambios.fecha_nacimiento) return mostrarError(form, "Completá nombre, apellido y fecha de nacimiento.");
+      mostrarError(form, "");
+      ocupado(form, true, "Guardando…");
+      try {
+        const archivo = form.foto.files[0];
+        if (archivo) cambios.foto_path = await subirFoto(s.id, archivo);
+        const { error: errorGuardar } = await sb.from("socios").update(cambios).eq("id", s.id);
+        if (errorGuardar) throw errorGuardar;
+        await abrirFicha(s.id);
+        $("[data-ficha-ok]", ficha).hidden = false;
+      } catch (errorGuardar) {
+        mostrarError(form, traducirError(errorGuardar));
+      } finally {
+        ocupado(form, false);
+      }
+    });
+
+    // Pagos del socio y registrar uno nuevo
+    const cuota = cuotaDe(s);
+    const mesPago = el("input", { type: "month", value: periodoActual(), "aria-label": "Mes que pagó" });
+    const errorPago = el("p", { class: "socios-error", role: "alert" });
+    const okPago = el("p", { class: "socios-ok", role: "status", hidden: true });
+    const botonRegistrar = el("button", { type: "button", class: "socios-submit", onclick: async () => {
+      if (!/^\d{4}-\d{2}$/.test(mesPago.value)) return void (errorPago.textContent = "Elegí el mes.");
+      errorPago.textContent = "";
+      botonRegistrar.disabled = true;
+      const { data: mensaje, error: errorRegistrar } = await sb.rpc("registrar_pago", { dni: s.dni, periodo: mesPago.value });
+      botonRegistrar.disabled = false;
+      if (errorRegistrar) return void (errorPago.textContent = traducirError(errorRegistrar));
+      await abrirFicha(s.id, `${mensaje || "Pago registrado"}.`);
+    } }, "Registrar pago");
+
+    const listaPagos = el("ul", { class: "socios-pagos" }, pagos.map(pago => el("li", {},
+      el("span", {}, `${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)}${pago.comprobante_path ? "" : " · pagado en el club"}`),
+      el("span", { class: "directivos-acciones" },
+        pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Comprobante"),
+        pago.estado === "en_revision" && el("button", { type: "button", class: "directivos-aprobar", onclick: () => cambiarEstadoPago(pago, "aprobado", () => abrirFicha(s.id)) }, "Aprobar"),
+        pago.estado === "en_revision" && el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, "rechazado", () => abrirFicha(s.id)) }, "Rechazar"),
+        el("b", { class: `socios-pago-${pago.estado}` }, ESTADOS_PAGO[pago.estado])
+      )
+    )));
+
+    ficha.replaceChildren(
+      el("div", { class: "directivos-ficha-head" },
+        fotoMiniatura(s),
+        el("div", {},
+          el("h3", {}, nombreDe(s)),
+          el("p", {}, `DNI ${dniLindo(s.dni)} · ${edadDe(s.fecha_nacimiento)} años · ${categoriaDe(s.fecha_nacimiento).nombre} · ${ESTADOS[s.estado]}`),
+          el("p", {}, cuota.monto ? `${cuota.detalle}: ${pesos.format(cuota.monto)} por mes` : "No paga cuota (CADETE I)")
+        ),
+        el("button", { type: "button", class: "socios-link directivos-volver", onclick: () => { ficha.hidden = true; formBuscar.q.focus(); } }, "Cerrar ficha")
+      ),
+      form,
+      el("h3", { class: "socios-subtitulo" }, "Pagos"),
+      cuota.monto
+        ? el("div", { class: "directivos-registrar" },
+            el("label", {}, "Mes que pagó", mesPago),
+            botonRegistrar,
+            el("span", { class: "socios-ayuda" }, `Queda aprobado por ${pesos.format(cuota.monto)}. Si el socio ya subió un comprobante para ese mes, se aprueba ese.`),
+            errorPago,
+            okPago)
+        : el("p", { class: "socios-ayuda" }, "Esta categoría no paga cuota."),
+      pagos.length ? listaPagos : el("p", { class: "socios-ayuda" }, "Todavía no hay pagos."),
+      el("div", { class: "directivos-peligro" },
+        el("div", {},
+          el("strong", {}, "Eliminar socio"),
+          el("p", { class: "socios-ayuda" }, "Borra su cuenta, sus pagos, su foto y sus comprobantes. No se puede deshacer.")
+        ),
+        el("button", { type: "button", class: "directivos-eliminar", onclick: event => eliminarSocio(s, event.currentTarget) }, "Eliminar socio")
+      )
+    );
+    if (avisoPago) {
+      okPago.textContent = avisoPago;
+      okPago.hidden = false;
+      okPago.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      ficha.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  // Borra los archivos del socio (Storage) y después su cuenta, ficha y pagos (función de la base).
+  const borrarCarpeta = async (bucket, socioId) => {
+    const { data, error } = await sb.storage.from(bucket).list(socioId, { limit: 1000 });
+    if (error) throw error;
+    if (data?.length) {
+      const { error: errorBorrar } = await sb.storage.from(bucket).remove(data.map(archivo => `${socioId}/${archivo.name}`));
+      if (errorBorrar) throw errorBorrar;
+    }
+  };
+
+  const eliminarSocio = async (s, boton) => {
+    const escrito = window.prompt(`Vas a eliminar a ${nombreDe(s)} con su cuenta, pagos y fotos. No se puede deshacer.\n\nPara confirmar, escribí su DNI (${s.dni}):`);
+    if (escrito === null) return;
+    if (limpiarDni(escrito) !== s.dni) return avisar("El DNI no coincide. No se eliminó nada.");
+    boton.disabled = true;
+    boton.textContent = "Eliminando…";
+    try {
+      // Primero se revisa que se pueda (no es directivo, no es uno mismo) para no borrar fotos en vano.
+      const { data: directivo } = await sb.from("directivos").select("id").eq("id", s.id).maybeSingle();
+      if (directivo || s.id === (await sb.auth.getUser()).data.user?.id) throw new Error("No se puede eliminar a un directivo");
+      await borrarCarpeta("fotos-socios", s.id);
+      await borrarCarpeta("comprobantes", s.id);
+      const { data: mensaje, error } = await sb.rpc("eliminar_socio", { socio: s.id });
+      if (error) throw error;
+      ficha.hidden = true;
+      ficha.replaceChildren();
+      resultados.replaceChildren(el("li", { class: "directivos-vacio directivos-eliminado", role: "status" }, `${mensaje || "Socio eliminado"}.`));
+      cargarRevisar();
+    } catch (error) {
+      boton.disabled = false;
+      boton.textContent = "Eliminar socio";
+      if (/No se puede eliminar|No podés eliminar/.test(error.message)) avisar("No se puede eliminar a un directivo (ni a uno mismo).");
+      else avisar(traducirError(error), error);
+    }
+  };
+
+  const subirFoto = async (socioId, archivo) => {
+    const { blob } = await prepararFoto(archivo);
+    const path = `${socioId}/foto-${Date.now()}.jpg`;
+    const { error } = await sb.storage.from("fotos-socios").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    return path;
+  };
+
+  // ---------- Cargar socio nuevo ----------
+  const formCargar = $('[data-form="cargar"]');
+  const previa = $("[data-cargar-foto-previa]");
+  let claveTocada = false;
+  formCargar.password.addEventListener("input", () => { claveTocada = true; });
+  // Contraseña inicial sugerida: "roca" + DNI (el directivo la puede cambiar).
+  formCargar.dni.addEventListener("input", () => {
+    if (!claveTocada) formCargar.password.value = limpiarDni(formCargar.dni.value) ? `roca${limpiarDni(formCargar.dni.value)}` : "";
+  });
+  formCargar.foto.addEventListener("change", () => {
+    const archivo = formCargar.foto.files[0];
+    if (previa.src) URL.revokeObjectURL(previa.src);
+    previa.hidden = !archivo;
+    $("[data-cargar-foto-vacio]").hidden = Boolean(archivo);
+    if (archivo) previa.src = URL.createObjectURL(archivo);
+  });
+
+  // La cuenta del socio se crea con un cliente aparte para no cerrar la sesión del directivo.
+  const clienteAltas = () => window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "club-roca-alta-directivo" }
+  });
+
+  formCargar.addEventListener("submit", async event => {
+    event.preventDefault();
+    const ok = $("[data-cargar-ok]");
+    ok.hidden = true;
+    const datos = {
+      nombre: formCargar.nombre.value.trim(),
+      apellido: formCargar.apellido.value.trim(),
+      dni: limpiarDni(formCargar.dni.value),
+      fecha_nacimiento: formCargar.fecha_nacimiento.value,
+      telefono: formCargar.telefono.value.trim()
+    };
+    const password = formCargar.password.value;
+    if (!datos.nombre || !datos.apellido) return mostrarError(formCargar, "Completá nombre y apellido.");
+    if (!/^\d{7,8}$/.test(datos.dni)) return mostrarError(formCargar, "El DNI tiene que tener 7 u 8 números, sin puntos.");
+    if (!datos.fecha_nacimiento || edadDe(datos.fecha_nacimiento) < 0 || edadDe(datos.fecha_nacimiento) > 120) return mostrarError(formCargar, "Revisá la fecha de nacimiento.");
+    if (password.length < 8) return mostrarError(formCargar, "La contraseña inicial tiene que tener al menos 8 caracteres.");
+    mostrarError(formCargar, "");
+    ocupado(formCargar, true, "Cargando…");
+    try {
+      const { data, error } = await clienteAltas().auth.signUp({ email: emailDeDni(datos.dni), password, options: { data: datos } });
+      if (error) {
+        if (/already registered|already exists/i.test(error.message)) throw new Error("Ya existe una cuenta con ese DNI. Buscalo en «Buscar socio».");
+        throw error;
+      }
+      const id = data.user?.id;
+      if (!id) throw new Error("No se pudo crear la cuenta.");
+      const cambios = {
+        estado: "activo",
+        numero_carnet: formCargar.numero_carnet.value.trim() || null,
+        disciplina: formCargar.disciplina.value || null
+      };
+      const archivo = formCargar.foto.files[0];
+      if (archivo) cambios.foto_path = await subirFoto(id, archivo);
+      const { error: errorAlta } = await sb.from("socios").update(cambios).eq("id", id);
+      if (errorAlta) throw errorAlta;
+
+      ok.textContent = `Listo: ${tipoTitulo(`${datos.nombre} ${datos.apellido}`)} quedó cargado y activo. Entra con DNI ${datos.dni} y contraseña ${password}.`;
+      ok.hidden = false;
+      formCargar.reset();
+      claveTocada = false;
+      previa.hidden = true;
+      $("[data-cargar-foto-vacio]").hidden = false;
+    } catch (error) {
+      mostrarError(formCargar, /Ya existe|No se pudo crear/.test(error.message) ? error.message : traducirError(error));
+    } finally {
+      ocupado(formCargar, false);
+    }
+  });
+
+  // ---------- Mostrar u ocultar según la cuenta ----------
+  window.addEventListener("socios:directivo", event => {
+    panel.hidden = !event.detail.esDirectivo;
+    if (event.detail.esDirectivo) {
+      elegirTab("revisar");
+      cargarRevisar();
+    } else {
+      ficha.hidden = true;
+      resultados.replaceChildren();
+    }
+  });
+})();

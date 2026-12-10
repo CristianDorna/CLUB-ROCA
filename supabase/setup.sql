@@ -37,6 +37,31 @@ returns integer language sql stable as $$
   select case when disciplina is not null then 30000 else public.cuota_de(nacimiento) end
 $$;
 
+-- ---------- Directivos ----------
+-- Pueden ver y editar socios y pagos desde la página. Para nombrar a alguien
+-- (primero tiene que crear su cuenta en la página), en el SQL Editor:
+--   select public.hacer_directivo('12345678');
+create table if not exists public.directivos (
+  id uuid primary key references auth.users on delete cascade,
+  creado_at timestamptz not null default now()
+);
+alter table public.directivos enable row level security;
+drop policy if exists "ver si soy directivo" on public.directivos;
+create policy "ver si soy directivo" on public.directivos
+  for select to authenticated using (id = (select auth.uid()));
+revoke insert, update, delete on public.directivos from anon, authenticated;
+grant select on public.directivos to authenticated;
+
+create or replace function public.es_directivo()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.directivos where id = auth.uid())
+$$;
+revoke execute on function public.es_directivo() from public, anon;
+grant execute on function public.es_directivo() to authenticated;
+drop policy if exists "directivos ven directivos" on public.directivos;
+create policy "directivos ven directivos" on public.directivos
+  for select to authenticated using ((select public.es_directivo()));
+
 -- ---------- Ficha de cada socio ----------
 -- estado: registrado (tiene cuenta) → pendiente (pidió el alta)
 --         → activo (el club lo aprobó) | rechazado (tiene que volver a pedirla)
@@ -71,8 +96,18 @@ alter table public.socios enable row level security;
 drop policy if exists "ver mi ficha" on public.socios;
 create policy "ver mi ficha" on public.socios
   for select to authenticated using (id = (select auth.uid()));
--- Nadie modifica su ficha directo: el alta pasa por solicitar_alta().
+-- El socio no modifica su ficha directo (el alta pasa por solicitar_alta()).
+-- Los directivos ven y editan todas.
 revoke insert, update, delete on public.socios from anon, authenticated;
+drop policy if exists "directivos ven socios" on public.socios;
+create policy "directivos ven socios" on public.socios
+  for select to authenticated using ((select public.es_directivo()));
+drop policy if exists "directivos editan socios" on public.socios;
+create policy "directivos editan socios" on public.socios
+  for update to authenticated
+  using ((select public.es_directivo())) with check ((select public.es_directivo()));
+grant update (nombre, apellido, fecha_nacimiento, telefono, foto_path, estado, observacion, numero_carnet, disciplina)
+  on public.socios to authenticated;
 
 -- Al crear la cuenta se crea la ficha con los datos del formulario.
 create or replace function public.crear_socio()
@@ -143,6 +178,17 @@ drop policy if exists "informar pago" on public.pagos;
 create policy "informar pago" on public.pagos
   for insert to authenticated with check (socio_id = (select auth.uid()));
 revoke update, delete on public.pagos from anon, authenticated;
+drop policy if exists "directivos ven pagos" on public.pagos;
+create policy "directivos ven pagos" on public.pagos
+  for select to authenticated using ((select public.es_directivo()));
+drop policy if exists "directivos cargan pagos" on public.pagos;
+create policy "directivos cargan pagos" on public.pagos
+  for insert to authenticated with check ((select public.es_directivo()));
+drop policy if exists "directivos aprueban pagos" on public.pagos;
+create policy "directivos aprueban pagos" on public.pagos
+  for update to authenticated
+  using ((select public.es_directivo())) with check ((select public.es_directivo()));
+grant update (estado) on public.pagos to authenticated;
 
 -- El monto lo pone la base según la categoría, no el navegador.
 create or replace function public.preparar_pago()
@@ -150,8 +196,8 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   s public.socios;
 begin
-  -- Cargado por el club desde Supabase (sin sesión de socio): se respeta lo que pone.
-  if auth.uid() is null then
+  -- Cargado por el club (panel de Supabase o un directivo): se respeta lo que pone.
+  if auth.uid() is null or public.es_directivo() then
     select * into s from public.socios where id = new.socio_id;
     if s.id is null then
       raise exception 'No existe ese socio';
@@ -196,6 +242,9 @@ declare
   s public.socios;
   existente public.pagos;
 begin
+  if auth.uid() is not null and not public.es_directivo() then
+    raise exception 'Solo los directivos pueden registrar pagos';
+  end if;
   select * into s from public.socios where socios.dni = regexp_replace(registrar_pago.dni, '\D', '', 'g');
   if s.id is null then
     raise exception 'No hay ningún socio con DNI %', registrar_pago.dni;
@@ -207,16 +256,60 @@ begin
    where p.socio_id = s.id and p.periodo = registrar_pago.periodo and p.estado <> 'rechazado';
   if existente.id is not null then
     update public.pagos set estado = 'aprobado' where id = existente.id;
-    return format('Aprobado el pago informado por %s %s para %s ($%s)', s.nombre, s.apellido, registrar_pago.periodo, existente.monto);
+    return format('Aprobado el pago informado por %s %s para %s ($%s)', initcap(s.nombre), initcap(s.apellido), registrar_pago.periodo, existente.monto);
   end if;
   insert into public.pagos (socio_id, periodo, monto, comprobante_path, estado)
   values (s.id, registrar_pago.periodo, public.cuota_mensual(s.fecha_nacimiento, s.disciplina), null, 'aprobado');
-  return format('Registrado el pago de %s %s para %s ($%s)', s.nombre, s.apellido, registrar_pago.periodo,
+  return format('Registrado el pago de %s %s para %s ($%s)', initcap(s.nombre), initcap(s.apellido), registrar_pago.periodo,
                 public.cuota_mensual(s.fecha_nacimiento, s.disciplina));
 end
 $$;
--- Solo desde el panel de Supabase, nunca desde la página.
-revoke execute on function public.registrar_pago(text, text) from public, anon, authenticated;
+-- Desde el panel de Supabase o desde la página por un directivo (lo controla la función).
+revoke execute on function public.registrar_pago(text, text) from public, anon;
+grant execute on function public.registrar_pago(text, text) to authenticated;
+
+-- Eliminar un socio (solo directivos): borra su cuenta y con ella su ficha y sus pagos.
+-- Las fotos y comprobantes los borra la página antes, con la API de Storage.
+create or replace function public.eliminar_socio(socio uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  s public.socios;
+begin
+  if auth.uid() is not null and not public.es_directivo() then
+    raise exception 'Solo los directivos pueden eliminar socios';
+  end if;
+  if eliminar_socio.socio = auth.uid() then
+    raise exception 'No podés eliminar tu propia cuenta';
+  end if;
+  if exists (select 1 from public.directivos d where d.id = eliminar_socio.socio) then
+    raise exception 'No se puede eliminar a un directivo';
+  end if;
+  select * into s from public.socios where id = eliminar_socio.socio;
+  if s.id is null then
+    raise exception 'No existe ese socio';
+  end if;
+  delete from auth.users where id = s.id;   -- en cascada: socios y pagos
+  return format('Se eliminó a %s %s (DNI %s)', initcap(s.nombre), initcap(s.apellido), s.dni);
+end
+$$;
+revoke execute on function public.eliminar_socio(uuid) from public, anon;
+grant execute on function public.eliminar_socio(uuid) to authenticated;
+
+-- Nombrar directivo a alguien que ya tiene cuenta (solo desde el SQL Editor).
+create or replace function public.hacer_directivo(dni text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  s public.socios;
+begin
+  select * into s from public.socios where socios.dni = regexp_replace(hacer_directivo.dni, '\D', '', 'g');
+  if s.id is null then
+    raise exception 'No hay ninguna cuenta con DNI %. Primero tiene que crearla en la página.', hacer_directivo.dni;
+  end if;
+  insert into public.directivos (id) values (s.id) on conflict do nothing;
+  return format('%s %s ahora es directivo', initcap(s.nombre), initcap(s.apellido));
+end
+$$;
+revoke execute on function public.hacer_directivo(text) from public, anon, authenticated;
 
 -- ---------- Archivos: fotos y comprobantes (privados) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -233,6 +326,18 @@ create policy "socios suben sus archivos" on storage.objects
     bucket_id in ('fotos-socios', 'comprobantes')
     and (storage.foldername(name))[1] = (select auth.uid()::text)
   );
+drop policy if exists "directivos ven archivos" on storage.objects;
+create policy "directivos ven archivos" on storage.objects
+  for select to authenticated
+  using (bucket_id in ('fotos-socios', 'comprobantes') and (select public.es_directivo()));
+drop policy if exists "directivos borran archivos" on storage.objects;
+create policy "directivos borran archivos" on storage.objects
+  for delete to authenticated
+  using (bucket_id in ('fotos-socios', 'comprobantes') and (select public.es_directivo()));
+drop policy if exists "directivos suben fotos" on storage.objects;
+create policy "directivos suben fotos" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'fotos-socios' and (select public.es_directivo()));
 drop policy if exists "socios ven sus archivos" on storage.objects;
 create policy "socios ven sus archivos" on storage.objects
   for select to authenticated

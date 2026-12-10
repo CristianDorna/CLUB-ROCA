@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v7";
+const CACHE_NAME = "club-roca-v10";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,9 @@ const APP_FILES = [
   "./taekwondo.html",
   "./pileta.html",
   "./tienda.html",
+  "./socios.html",
+  "./socios.js",
+  "./socios-config.js",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
@@ -33,6 +36,8 @@ const APP_FILES = [
   "./fotos/sponsor motorarg.png",
   "./fotos/logo ferrocarril gral roca.jpg",
   "./fotos/escudo.svg",
+  "./fotos/carnet-plantilla.png",
+  "./fotos/carnet-jugador-plantilla.png",
   "./fotos/pared arqueria 2.jpg",
   "./fotos/pared arqueria.jpg",
   "./fotos/pared canchita nueva.jpg",

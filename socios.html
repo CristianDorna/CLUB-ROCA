@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Hacete socio del Club Roca, pagá la cuota social y accedé a tu carnet.">
+  <title>Socios — Club Roca</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="fotos/app-icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@1,700&family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="socios-config.js" defer></script>
+  <script src="socios.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Club Roca, inicio">
+      <img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="58" height="58">
+      <span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span>
+    </a>
+    <a class="socios-button" href="socios.html" aria-current="page">Socios</a>
+    <button class="install-app-button" type="button" data-install-app>Descargar app <span aria-hidden="true">↓</span></button>
+    <nav class="page-menu" aria-label="Páginas del club">
+      <button class="page-menu-toggle" type="button" aria-expanded="false" aria-controls="page-menu-list" data-page-menu-toggle><span class="page-menu-icon" aria-hidden="true"></span>Menú</button>
+      <div class="page-menu-list" id="page-menu-list" hidden>
+        <a href="index.html">Inicio</a>
+        <a href="socios.html" aria-current="page">Socios</a>
+        <a href="futbol-infantil.html">Fútbol infantil</a>
+        <a href="futbol-femenino.html">Fútbol femenino</a>
+        <a href="arqueria.html">Arquería</a>
+        <a href="taekwondo.html">Taekwondo</a>
+        <a href="pileta.html">Pileta</a>
+        <a href="tienda.html">Tienda</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="detail-page socios-page">
+    <div class="detail-breadcrumb"><a href="index.html">Inicio</a> / Socios</div>
+    <section class="detail-hero">
+      <div class="detail-copy">
+        <div class="section-kicker">CLUB ROCA · SOCIOS</div>
+        <h1>Sumate al Roca</h1>
+        <p>Registrate con tu DNI, pedí el alta como socio, pagá la cuota social y tené tu carnet siempre en el celular.</p>
+      </div>
+      <div class="socios-categorias" aria-label="Categorías y cuota social mensual">
+        <div class="socios-categoria"><span>Menos de 5 años</span><strong>CADETE I</strong><b>Sin cargo</b></div>
+        <div class="socios-categoria"><span>De 5 a 14 años</span><strong>CADETE</strong><b>$2.500 <small>/ mes</small></b></div>
+        <div class="socios-categoria"><span>15 años o más</span><strong>COLABORADOR</strong><b>$5.000 <small>/ mes</small></b></div>
+        <div class="socios-categoria socios-categoria-jugador"><span>Incluye la cuota social</span><strong>JUGADOR</strong><b>$30.000 <small>/ mes</small></b></div>
+      </div>
+    </section>
+
+    <div class="socios-app" data-socios-app>
+      <p class="socios-cargando" data-view="cargando">Cargando…</p>
+
+      <section class="socios-box" data-view="sin-configurar" hidden>
+        <h2>El área de socios todavía no está disponible</h2>
+        <p>Estamos terminando de prepararla. Mientras tanto, para asociarte acercate a la secretaría en José Ingenieros 397 o escribinos por Instagram a @club_roca.</p>
+      </section>
+
+      <!-- Ingreso y registro -->
+      <section class="socios-box socios-acceso" data-view="acceso" hidden>
+        <div class="socios-tabs" role="tablist" aria-label="Acceso de socios">
+          <button type="button" role="tab" id="tab-ingresar" aria-controls="panel-ingresar" aria-selected="true" data-tab="ingresar">Ingresar</button>
+          <button type="button" role="tab" id="tab-registro" aria-controls="panel-registro" aria-selected="false" data-tab="registro" tabindex="-1">Crear cuenta</button>
+        </div>
+
+        <form class="socios-form" id="panel-ingresar" role="tabpanel" aria-labelledby="tab-ingresar" data-form="ingresar" novalidate>
+          <label>DNI<input name="dni" inputmode="numeric" autocomplete="username" placeholder="Sin puntos" required></label>
+          <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Ingresar</button>
+          <p class="socios-ayuda">¿Te olvidaste la contraseña? Acercate a la secretaría del club con tu DNI.</p>
+        </form>
+
+        <form class="socios-form" id="panel-registro" role="tabpanel" aria-labelledby="tab-registro" data-form="registro" novalidate hidden>
+          <p class="socios-ayuda">Si asociás a un menor, creá la cuenta con los datos y el DNI del chico o la chica.</p>
+          <div class="socios-form-grid">
+            <label>Nombre<input name="nombre" autocomplete="given-name" required></label>
+            <label>Apellido<input name="apellido" autocomplete="family-name" required></label>
+            <label>DNI<input name="dni" inputmode="numeric" autocomplete="username" placeholder="Sin puntos" required></label>
+            <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" required></label>
+            <label>Teléfono<input name="telefono" type="tel" autocomplete="tel" placeholder="Opcional"></label>
+            <div class="socios-categoria-previa" data-categoria-previa aria-live="polite"></div>
+            <label>Contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Repetir contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>
+          </div>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Crear cuenta</button>
+        </form>
+      </section>
+
+      <!-- Panel del socio -->
+      <section class="socios-panel" data-view="panel" hidden>
+        <div class="socios-saludo">
+          <div>
+            <div class="section-kicker">MI CUENTA</div>
+            <h2 data-saludo></h2>
+            <p data-estado-texto></p>
+          </div>
+          <button class="socios-salir" type="button" data-salir>Cerrar sesión</button>
+        </div>
+
+        <!-- Hacerse socio -->
+        <section class="socios-box" data-bloque="alta" hidden>
+          <h2>Hacete socio</h2>
+          <p class="socios-aviso" data-alta-rechazo hidden></p>
+          <p>Según tu fecha de nacimiento te corresponde la categoría <strong data-alta-categoria></strong>.</p>
+          <form class="socios-form" data-form="alta" novalidate>
+            <div class="socios-foto">
+              <div class="socios-foto-marco" data-foto-marco>
+                <img alt="Vista previa de la foto" data-foto-previa hidden>
+                <span data-foto-vacio>Tu foto</span>
+              </div>
+              <div>
+                <h3>Foto para el carnet</h3>
+                <ul>
+                  <li>De frente, mirando a la cámara.</li>
+                  <li>Con fondo liso y claro (una pared blanca, por ejemplo).</li>
+                  <li>Sin anteojos de sol, gorra ni capucha.</li>
+                  <li>Con buena luz y la cara completa.</li>
+                </ul>
+                <label class="socios-archivo">Elegir o sacar foto<input name="foto" type="file" accept="image/*" required></label>
+                <p class="socios-aviso" data-foto-aviso hidden></p>
+              </div>
+            </div>
+            <fieldset class="socios-tipo">
+              <legend>¿Cómo te asociás?</legend>
+              <label><input type="radio" name="tipo" value="socio" checked> <span><strong>Solo socio</strong><small>Carnet de socio. Pagás la cuota social de tu categoría.</small></span></label>
+              <label><input type="radio" name="tipo" value="jugador"> <span><strong>Socio y jugador</strong><small>Carnet de socio y de jugador. $30.000 por mes, ya incluye la cuota social.</small></span></label>
+            </fieldset>
+            <label class="socios-disciplina" data-disciplina hidden>Disciplina
+              <select name="disciplina">
+                <option value="">Elegí una disciplina</option>
+                <option value="futbol-infantil">Fútbol infantil</option>
+                <option value="futbol-femenino">Fútbol femenino</option>
+                <option value="arqueria">Arquería</option>
+                <option value="taekwondo">Taekwondo</option>
+              </select>
+            </label>
+            <label class="socios-check"><input name="confirmo" type="checkbox" required> Confirmo que la foto es de frente y con fondo liso.</label>
+            <p class="socios-error" role="alert" data-error></p>
+            <button class="socios-submit" type="submit">Enviar solicitud</button>
+          </form>
+        </section>
+
+        <!-- Carnet -->
+        <section class="socios-box" data-bloque="carnet" hidden>
+          <div class="socios-box-head">
+            <h2>Mi carnet</h2>
+            <button class="socios-link" type="button" data-imprimir>Imprimir / guardar PDF</button>
+          </div>
+          <div class="carnets">
+          <!-- Plantilla del carnet (fotos/carnet-plantilla.png, 1134×738) con la foto y los datos encima -->
+          <svg class="carnet" data-carnet viewBox="0 0 1134 738" role="img" aria-labelledby="carnet-titulo">
+            <title id="carnet-titulo" data-carnet-titulo>Carnet de socio</title>
+            <defs>
+              <filter id="carnet-difuminado" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
+              <mask id="carnet-mascara-foto" maskUnits="userSpaceOnUse" x="0" y="0" width="1134" height="738">
+                <rect x="62" y="266" width="408" height="408" rx="6" fill="#fff" filter="url(#carnet-difuminado)"/>
+              </mask>
+            </defs>
+            <image href="fotos/carnet-plantilla.png" width="1134" height="738"/>
+            <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
+            <g class="carnet-valores">
+              <text x="687" y="316" data-carnet-categoria data-max="420"></text>
+              <text x="610" y="374" data-carnet-numero data-max="480"></text>
+              <text x="653" y="431" data-carnet-nombre data-max="460"></text>
+            </g>
+          </svg>
+          <!-- Carnet de jugador (fotos/carnet-jugador-plantilla.png): disciplina, nombre, DNI y nacimiento -->
+          <svg class="carnet" data-carnet-jugador viewBox="0 0 1134 738" role="img" aria-labelledby="carnet-jugador-titulo" hidden>
+            <title id="carnet-jugador-titulo" data-carnet-jugador-titulo>Carnet de jugador</title>
+            <image href="fotos/carnet-jugador-plantilla.png" width="1134" height="738"/>
+            <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
+            <g class="carnet-valores carnet-valores-jugador">
+              <text x="542" y="288" class="carnet-disciplina" data-jugador-disciplina data-max="470"></text>
+              <text x="543" y="346" data-jugador-nombre data-max="470"></text>
+              <text x="542" y="403" data-jugador-dni data-max="470"></text>
+              <text x="543" y="461" data-jugador-nacimiento data-max="470"></text>
+            </g>
+          </svg>
+          </div>
+          <p class="carnet-cuota">Cuota de <span data-carnet-mes></span>: <b data-carnet-cuota></b></p>
+        </section>
+
+        <!-- Cuota social -->
+        <section class="socios-box" data-bloque="cuota" hidden>
+          <h2>Cuota social</h2>
+          <p data-cuota-resumen></p>
+          <div data-cuota-pago>
+            <div class="socios-transferencia">
+              <div><small>ALIAS</small><strong data-alias></strong><button class="socios-link" type="button" data-copiar="alias">Copiar</button></div>
+              <div><small>CBU</small><strong data-cbu></strong><button class="socios-link" type="button" data-copiar="cbu">Copiar</button></div>
+              <div><small>TITULAR</small><strong data-titular></strong></div>
+              <div><small>MONTO</small><strong data-monto></strong></div>
+            </div>
+            <p class="socios-ayuda">Hacé la transferencia y subí el comprobante. El club lo revisa y marca la cuota como pagada.</p>
+            <form class="socios-form socios-form-pago" data-form="pago" novalidate>
+              <label>Mes que pagás<input name="periodo" type="month" required></label>
+              <label class="socios-archivo">Subir comprobante<input name="comprobante" type="file" accept="image/*,application/pdf" required></label>
+              <span class="socios-archivo-nombre" data-comprobante-nombre></span>
+              <p class="socios-error" role="alert" data-error></p>
+              <button class="socios-submit" type="submit">Informar pago</button>
+            </form>
+          </div>
+          <h3 class="socios-subtitulo" data-pagos-titulo hidden>Pagos informados</h3>
+          <ul class="socios-pagos" data-pagos></ul>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="index.html"><img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="46" height="46"><span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span></a>
+    <span>Un lugar para encontrarnos.</span>
+    <a href="index.html">Volver al inicio ↑</a>
+  </footer>
+</body>
+</html>

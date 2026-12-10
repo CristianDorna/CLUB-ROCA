@@ -322,3 +322,143 @@ img { display: block; max-width: 100%; }
   .sponsor-track.is-moving { animation: none; }
   .sponsor-viewport { overflow-x: auto; }
 }
+
+/* ---------- Botón Socios del encabezado ---------- */
+.site-header .socios-button { margin-left: auto; }
+.socios-button + .install-app-button { margin-left: 10px; }
+.socios-button { padding: 11px 16px; border: 1px solid var(--navy); border-radius: 4px; color: var(--white); background: var(--navy); font: 700 11px var(--font-body); text-decoration: none; white-space: nowrap; transition: background .2s; }
+.socios-button:hover, .socios-button[aria-current="page"] { background: var(--blue); border-color: var(--blue); }
+
+/* ---------- Área de socios ---------- */
+.socios-categorias { display: grid; align-content: center; gap: 10px; padding: clamp(24px, 4vw, 48px); background: radial-gradient(circle at 50% 45%, #263dba 0%, #16286b 55%, #0c1840 100%); }
+.socios-categoria { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 16px 18px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); border-radius: 6px; }
+.socios-categoria span { grid-column: 1; color: #b6c0f5; font-size: 11px; font-weight: 600; }
+.socios-categoria strong { grid-column: 1; font: 700 20px var(--font-display); letter-spacing: .04em; }
+.socios-categoria b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 700 20px var(--font-display); }
+.socios-categoria-jugador { background: rgba(223, 48, 43, .28); border-color: rgba(255, 120, 115, .45); }
+.socios-categoria b small { color: #b6c0f5; font: 600 11px var(--font-body); }
+
+.socios-app { margin-top: 30px; }
+.socios-cargando { color: var(--muted); font-size: 13px; }
+.socios-box { padding: clamp(20px, 3.5vw, 34px); background: var(--white); border: 1px solid #e7e8e8; }
+.socios-box + .socios-box, .socios-saludo + .socios-box { margin-top: 18px; }
+.socios-box h2 { margin: 0 0 10px; color: var(--navy); font: 600 26px var(--font-display); letter-spacing: -.02em; }
+.socios-box > p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.socios-box > p strong { color: var(--navy); }
+.socios-box-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.socios-box-head h2 { margin: 0; }
+.socios-acceso { max-width: 640px; }
+
+.socios-tabs { display: flex; gap: 4px; margin-bottom: 22px; padding: 4px; background: #f0f1f7; border-radius: 6px; }
+.socios-tabs button { flex: 1; padding: 11px; border: 0; border-radius: 4px; color: var(--navy); background: transparent; font: 700 13px var(--font-body); cursor: pointer; }
+.socios-tabs button[aria-selected="true"] { color: var(--white); background: var(--blue); }
+
+.socios-form { display: grid; gap: 14px; }
+.socios-form[hidden] { display: none; }
+.socios-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.socios-form label { display: grid; gap: 6px; color: var(--navy); font-size: 12px; font-weight: 700; }
+.socios-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { width: 100%; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 15px var(--font-body); }
+.socios-form input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
+.socios-categoria-previa { align-self: end; padding: 12px 13px; color: var(--navy); background: #eceef8; border-radius: 4px; font-size: 13px; }
+.socios-categoria-previa:empty { visibility: hidden; }
+.socios-submit { justify-self: start; padding: 14px 22px; border: 0; border-radius: 4px; color: var(--white); background: var(--red); font: 700 13px var(--font-body); cursor: pointer; }
+.socios-submit:hover { background: #c62824; }
+.socios-submit:disabled { opacity: .6; cursor: wait; }
+.socios-error { margin: 0; color: #b3221e; font-size: 13px; font-weight: 600; }
+.socios-error:empty { display: none; }
+.socios-ayuda { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.socios-aviso { margin: 0 0 14px; padding: 11px 13px; color: #7a4b00; background: #fff4dc; border-left: 3px solid #e0a020; font-size: 13px; line-height: 1.5; }
+.socios-aviso[hidden] { display: none; }
+.socios-tipo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+.socios-tipo legend { margin-bottom: 8px; padding: 0; color: var(--navy); font-size: 12px; font-weight: 700; }
+.socios-tipo label { display: flex !important; align-items: flex-start; gap: 10px !important; padding: 14px; border: 1px solid #d9dbe6; border-radius: 6px; cursor: pointer; }
+.socios-tipo label:has(input:checked) { border-color: var(--blue); background: #f0f1f7; }
+.socios-tipo input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blue); }
+.socios-tipo span { display: grid; gap: 3px; }
+.socios-tipo strong { color: var(--navy); font-size: 14px; }
+.socios-tipo small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.socios-disciplina { max-width: 320px; }
+.socios-disciplina[hidden] { display: none !important; }
+.socios-form select { width: 100%; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 15px var(--font-body); }
+.socios-form select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
+.socios-check { display: flex !important; align-items: center; gap: 9px !important; font-weight: 600 !important; }
+.socios-check input { width: 18px; height: 18px; accent-color: var(--blue); }
+.socios-link { padding: 0; border: 0; color: var(--blue); background: none; font: 700 12px var(--font-body); cursor: pointer; }
+.socios-link:hover { text-decoration: underline; }
+.socios-link[hidden] { display: none; }
+
+.socios-archivo { justify-self: start; display: inline-flex !important; align-items: center; padding: 11px 16px; border: 1px dashed var(--blue); border-radius: 4px; color: var(--blue) !important; background: #f0f1f7; cursor: pointer; }
+.socios-archivo:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.socios-archivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.socios-archivo-nombre { color: var(--muted); font-size: 12px; }
+.socios-archivo-nombre:empty { display: none; }
+
+.socios-foto { display: grid; grid-template-columns: 160px 1fr; gap: 24px; align-items: start; }
+.socios-foto-marco { display: grid; place-items: center; width: 160px; aspect-ratio: 3 / 4; overflow: hidden; color: var(--muted); background: #eceef8; border: 1px dashed #b9bfdc; border-radius: 6px; font-size: 12px; }
+.socios-foto-marco img { width: 100%; height: 100%; object-fit: cover; }
+.socios-foto-marco img[hidden], .socios-foto-marco span[hidden] { display: none; }
+.socios-foto h3 { margin: 0 0 8px; color: var(--navy); font: 600 18px var(--font-display); }
+.socios-foto ul { margin: 0 0 16px; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.socios-foto .socios-aviso { margin: 14px 0 0; }
+
+.socios-saludo { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.socios-saludo h2 { margin: 8px 0 6px; color: var(--navy); font: 600 clamp(28px, 3.5vw, 38px) var(--font-display); letter-spacing: -.03em; }
+.socios-saludo p { margin: 0; color: var(--muted); font-size: 14px; }
+.socios-salir { padding: 10px 14px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--navy); background: var(--white); font: 700 12px var(--font-body); cursor: pointer; }
+.socios-salir:hover { border-color: var(--blue); }
+
+.socios-transferencia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-bottom: 14px; overflow: hidden; background: #e3e4ea; border: 1px solid #e3e4ea; border-radius: 6px; }
+.socios-transferencia > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 16px; background: #f7f8fc; }
+.socios-transferencia small { flex-basis: 100%; color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.socios-transferencia strong { color: var(--navy); font-size: 15px; word-break: break-all; }
+.socios-form-pago { grid-template-columns: minmax(0, 220px) auto; align-items: end; margin-top: 16px; }
+.socios-form-pago .socios-error, .socios-form-pago .socios-submit, .socios-form-pago .socios-archivo-nombre { grid-column: 1 / -1; }
+.socios-subtitulo { margin: 26px 0 10px; color: var(--blue); font: 700 11px var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+.socios-subtitulo[hidden] { display: none; }
+.socios-pagos { margin: 0; padding: 0; list-style: none; }
+.socios-pagos li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #ececee; font-size: 13px; }
+.socios-pagos li span::first-letter { text-transform: uppercase; }
+.socios-pago-aprobado { color: #1d7a3e; }
+.socios-pago-en_revision { color: #9a6400; }
+.socios-pago-rechazado { color: #b3221e; }
+
+/* Carnet: plantilla del club con la foto y los datos encima */
+.carnet { display: block; width: min(100%, 620px); height: auto; border-radius: 14px; box-shadow: 0 18px 40px rgba(14, 26, 65, .25); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.carnet-valores text { fill: #e30613; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; paint-order: stroke fill; font: italic 700 46px "Arimo", Arial, sans-serif; }
+.carnet[hidden] { display: none; }
+.carnets { display: grid; gap: 18px; }
+.carnets-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.carnets-dos .carnet { width: 100%; }
+.carnet-valores-jugador text { font-size: 44px; }
+.carnet-valores .carnet-disciplina { fill: #312783; }
+.carnet-cuota { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.carnet-cuota span::first-letter { text-transform: uppercase; }
+.carnet-estado { display: inline-block; margin-left: 4px; padding: 2px 8px; border-radius: 4px; color: var(--white); font-size: 12px; }
+.carnet-estado-ok { background: #1d7a3e; }
+.carnet-estado-espera { background: #9a6400; }
+.carnet-estado-debe { background: var(--red); }
+
+@media (max-width: 600px) {
+  .socios-button { padding: 10px 11px; font-size: 10px; }
+  .socios-button + .install-app-button { margin-left: 0; }
+  .socios-categorias { padding: 20px; }
+  .socios-categoria strong, .socios-categoria b { font-size: 17px; }
+  .socios-form-grid, .socios-transferencia, .socios-form-pago { grid-template-columns: 1fr; }
+  .socios-foto { grid-template-columns: 110px 1fr; gap: 16px; }
+  .socios-foto-marco { width: 110px; }
+  .socios-saludo { align-items: flex-start; flex-direction: column; }
+  .socios-box-head { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .carnet { border-radius: 8px; }
+  .carnets-dos, .socios-tipo { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .site-header .brand span { display: none; }
+}
+
+@media print {
+  body * { visibility: hidden; }
+  .carnets, .carnets .carnet, .carnets .carnet * { visibility: visible; }
+  .carnets { position: absolute; top: 0; left: 0; display: grid; grid-template-columns: 85.6mm; gap: 6mm; }
+  .carnets .carnet { width: 85.6mm; border-radius: 3mm; box-shadow: none; }
+  .carnet-cuota { display: none; }
+}

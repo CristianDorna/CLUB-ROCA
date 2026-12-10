@@ -358,6 +358,11 @@ img { display: block; max-width: 100%; }
 .socios-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .socios-form label { display: grid; gap: 6px; color: var(--navy); font-size: 12px; font-weight: 700; }
 .socios-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { width: 100%; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 15px var(--font-body); }
+.socios-clave-campo { position: relative; display: block; }
+.socios-form .socios-clave-campo input { padding-right: 82px; }
+.socios-ver-clave { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); padding: 7px 10px; border: 0; border-radius: 4px; color: var(--blue); background: #eef1f8; font: 700 12px var(--font-body); cursor: pointer; }
+.socios-ver-clave:hover { background: #e0e5f3; }
+.socios-ver-clave:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .socios-form input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
 .socios-categoria-previa { align-self: end; padding: 12px 13px; color: var(--navy); background: #eceef8; border-radius: 4px; font-size: 13px; }
 .socios-categoria-previa:empty { visibility: hidden; }

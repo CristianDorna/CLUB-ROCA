@@ -628,6 +628,26 @@
   });
 
   // Lo que usa el panel de directivos (socios-directivos.js).
+  // Botón «Ver / Ocultar» en cada campo de contraseña.
+  document.querySelectorAll('.socios-app input[type="password"]').forEach(campo => {
+    const caja = document.createElement("span");
+    caja.className = "socios-clave-campo";
+    campo.replaceWith(caja);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "socios-ver-clave";
+    const mostrar = visible => {
+      campo.type = visible ? "text" : "password";
+      boton.textContent = visible ? "Ocultar" : "Ver";
+      boton.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
+      boton.setAttribute("aria-pressed", String(visible));
+    };
+    boton.addEventListener("click", () => { mostrar(campo.type === "password"); campo.focus(); });
+    caja.append(campo, boton);
+    campo.form?.addEventListener("reset", () => mostrar(false)); // al cerrar sesión vuelve a ocultarse
+    mostrar(false);
+  });
+
   window.ClubRocaSocios = {
     sb, config, DISCIPLINAS, CUOTA_JUGADOR, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
     limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets

@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v19";
+const CACHE_NAME = "club-roca-v20";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -15,8 +15,9 @@ const APP_FILES = [
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./fotos/app-icon-192.png",
-  "./fotos/app-icon-512.png",
+  "./fotos/app-icono-club-180.png",
+  "./fotos/app-icono-club-192.png",
+  "./fotos/app-icono-club-512.png",
   "./fotos/actividades.jpg",
   "./fotos/actividades lunes.jpg",
   "./fotos/actividades martes.jpg",
@@ -81,8 +82,10 @@ self.addEventListener("fetch", event => {
   if (requestUrl.origin !== self.location.origin) return;
 
   // Primero la red (para ver siempre la versión nueva); si no hay conexión, la copia guardada.
+  // "no-cache" hace que el navegador pregunte siempre al servidor si hay una versión nueva,
+  // en lugar de usar la copia que guarda hasta 10 minutos (si no cambió, la respuesta es mínima).
   event.respondWith(
-    fetch(event.request)
+    fetch(new Request(event.request.url, { cache: "no-cache", credentials: "same-origin" }))
       .then(response => {
         if (response.ok) {
           const responseCopy = response.clone();

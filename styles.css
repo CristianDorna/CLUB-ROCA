@@ -448,7 +448,7 @@ img { display: block; max-width: 100%; }
 .socios-transferencia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-bottom: 14px; overflow: hidden; background: #e3e4ea; border: 1px solid #e3e4ea; border-radius: 6px; }
 .socios-transferencia > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 16px; background: #f7f8fc; }
 .socios-transferencia small { flex-basis: 100%; color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
-.socios-transferencia strong { color: var(--navy); font-size: 15px; word-break: break-all; }
+.socios-transferencia strong { color: var(--navy); font-size: 15px; overflow-wrap: anywhere; }
 .socios-form-pago { grid-template-columns: minmax(0, 220px) auto; align-items: end; margin-top: 16px; }
 .socios-form-pago .socios-error, .socios-form-pago .socios-submit, .socios-form-pago .socios-archivo-nombre { grid-column: 1 / -1; }
 .socios-subtitulo { margin: 26px 0 10px; color: var(--blue); font: 700 11px var(--font-body); letter-spacing: .14em; text-transform: uppercase; }

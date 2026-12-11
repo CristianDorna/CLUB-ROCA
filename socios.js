@@ -371,6 +371,8 @@
       $("[data-alias]").textContent = t.alias || "Consultá en la secretaría";
       $("[data-cbu]").textContent = t.cbu || "—";
       $("[data-titular]").textContent = t.titular || "Club Roca";
+      $("[data-cuit]").textContent = t.cuit || "—";
+      $("[data-banco]").textContent = t.banco || "—";
       $("[data-monto]").textContent = pesos.format(monto);
       $('[data-copiar="alias"]').hidden = !t.alias;
       $('[data-copiar="cbu"]').hidden = !t.cbu;

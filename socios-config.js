@@ -5,8 +5,10 @@ window.CLUB_ROCA_SOCIOS = {
   supabaseUrl: "https://skcbwurgsxtchsbqlwyt.supabase.co",
   supabaseAnonKey: "sb_publishable_iRyzAOCJt450rgGeWrmdMQ_vWyVa-pV",
   transferencia: {
-    alias: "",
-    cbu: "",
-    titular: ""
+    alias: "club.roca",
+    cbu: "0140050201518105081534",
+    titular: "CLUB DE PERSONAL DE DIRECCION FERROCARRI",
+    cuit: "30663569386",
+    banco: "BANCO PROVINCIA DE BUENOS AIRES"
   }
 };

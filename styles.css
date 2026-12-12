@@ -415,8 +415,15 @@ img { display: block; max-width: 100%; }
 .socios-tipo span { display: grid; gap: 3px; }
 .socios-tipo strong { color: var(--navy); font-size: 14px; }
 .socios-tipo small { color: var(--muted); font-size: 12px; font-weight: 500; }
-.socios-disciplina { max-width: 320px; }
+.socios-disciplina { margin: 0; padding: 0; border: 0; }
 .socios-disciplina[hidden] { display: none !important; }
+.socios-disciplina legend { margin-bottom: 8px; padding: 0; color: var(--navy); font-size: 12px; font-weight: 700; }
+.socios-form-grid .socios-disciplina { grid-column: 1 / -1; }
+.socios-disciplinas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.socios-disciplinas label { display: flex !important; align-items: center; gap: 9px !important; padding: 11px 12px; border: 1px solid #d9dbe6; border-radius: 6px; font-size: 13px !important; font-weight: 600 !important; cursor: pointer; }
+.socios-disciplinas label:has(input:checked) { border-color: var(--blue); background: #f0f1f7; }
+.socios-disciplinas input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+.socios-disciplina .socios-ayuda { margin: 8px 0 0; }
 .socios-form select { width: 100%; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 15px var(--font-body); }
 .socios-form select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
 .socios-check { display: flex !important; align-items: center; gap: 9px !important; font-weight: 600 !important; }

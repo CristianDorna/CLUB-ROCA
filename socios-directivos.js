@@ -5,7 +5,7 @@
   const C = window.ClubRocaSocios;
   const panel = document.querySelector("[data-directivos]");
   if (!C || !panel) return;
-  const { sb, config, DISCIPLINAS, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
+  const { sb, config, DISCIPLINAS, disciplinasDe, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
     limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets } = C;
 
   const $ = (selector, root = panel) => root.querySelector(selector);
@@ -26,7 +26,13 @@
   const vacio = texto => el("li", { class: "directivos-vacio" }, texto);
   const nombreDe = s => tipoTitulo(`${s.apellido} ${s.nombre}`);
   const dniLindo = dni => Number(dni).toLocaleString("es-AR");
-  const tipoDe = s => s.disciplina ? `Jugador · ${DISCIPLINAS[s.disciplina]}` : "Solo socio";
+  const tipoDe = s => disciplinasDe(s).length ? `Jugador · ${disciplinasDe(s).map(clave => DISCIPLINAS[clave]).join(", ")}` : "Solo socio";
+  // Casillas para elegir disciplinas (una o varias); las marcadas son las de la ficha.
+  const casillasDisciplinas = (marcadas = []) => el("fieldset", { class: "socios-disciplina" },
+    el("legend", {}, "Juega en (vacío = solo socio)"),
+    el("div", { class: "socios-disciplinas" }, Object.entries(DISCIPLINAS).map(([clave, nombre]) =>
+      el("label", {}, el("input", { type: "checkbox", name: "disciplinas", value: clave, checked: marcadas.includes(clave) }), ` ${nombre}`))));
+  const disciplinasMarcadas = form => Array.from(form.querySelectorAll('[name="disciplinas"]:checked')).map(casilla => casilla.value);
   const ESTADOS = { registrado: "Sin pedir alta", pendiente: "Alta pendiente", activo: "Activo", rechazado: "Rechazado" };
   const ESTADOS_PAGO = { en_revision: "En revisión", aprobado: "Aprobado", rechazado: "Rechazado" };
 
@@ -47,7 +53,8 @@
     }
   };
 
-  const fotoMiniatura = s => {
+  // urlLista (opcional): la dirección ya pedida, para no hacer un pedido por cada foto.
+  const fotoMiniatura = (s, urlLista) => {
     const img = el("img", { class: "directivos-miniatura", alt: `Foto de ${nombreDe(s)}`, src: "fotos/escudo.svg" });
     if (!s.foto_path) {
       console.info(`${nombreDe(s)} no tiene foto cargada.`);
@@ -57,7 +64,7 @@
       console.error(`No se pudo mostrar la foto de ${nombreDe(s)} (${s.foto_path}).`);
       img.src = "fotos/escudo.svg";
     }, { once: true });
-    urlFirmada("fotos-socios", s.foto_path)
+    (urlLista || urlFirmada("fotos-socios", s.foto_path))
       .then(url => { img.src = url; })
       .catch(error => console.error(`No se pudo pedir la foto de ${nombreDe(s)} (${s.foto_path}):`, error));
     return img;
@@ -186,29 +193,50 @@
     // Solo letras, números y espacios: el texto va dentro de un filtro de la base.
     const q = formBuscar.q.value.normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").trim();
     ficha.hidden = true;
-    if (q.length < 2) {
-      resultados.replaceChildren(vacio("Escribí al menos 2 letras o números."));
+    // «todos» muestra la lista completa de socios.
+    const todos = q.toLowerCase() === "todos";
+    if (!todos && q.length < 2) {
+      resultados.replaceChildren(vacio("Escribí al menos 2 letras o números, o «todos» para ver la lista completa."));
       return;
     }
-    const dni = limpiarDni(q);
-    const filtros = dni.length >= 3
-      ? `dni.ilike.%${dni}%`
-      : q.split(/\s+/).map(palabra => `apellido.ilike.%${palabra}%,nombre.ilike.%${palabra}%`).join(",");
-    const { data, error } = await sb.from("socios").select("*").or(filtros).order("apellido").order("nombre").limit(40);
+    let consulta = sb.from("socios").select("*");
+    if (!todos) {
+      const dni = limpiarDni(q);
+      consulta = consulta.or(dni.length >= 3
+        ? `dni.ilike.%${dni}%`
+        : q.split(/\s+/).map(palabra => `apellido.ilike.%${palabra}%,nombre.ilike.%${palabra}%`).join(","));
+    }
+    const { data, error } = await consulta.order("apellido").order("nombre").limit(todos ? 1000 : 40);
     if (error) {
       console.error(error);
       resultados.replaceChildren(vacio("No se pudo buscar. Probá de nuevo."));
       return;
     }
-    resultados.replaceChildren(...(data.length ? data.map(s => el("li", {},
+    // Las direcciones de todas las fotos se piden juntas, en un solo pedido.
+    const conFoto = data.filter(s => s.foto_path);
+    const urls = conFoto.length
+      ? sb.storage.from("fotos-socios").createSignedUrls(conFoto.map(s => s.foto_path), 3600)
+          .then(({ data: firmadas, error: errorUrls }) => {
+            if (errorUrls) throw errorUrls;
+            return new Map(firmadas.map(f => [f.path, f.signedUrl]));
+          })
+      : Promise.resolve(new Map());
+    const urlDe = s => urls.then(mapa => {
+      if (!mapa.get(s.foto_path)) throw new Error("Sin dirección para la foto");
+      return mapa.get(s.foto_path);
+    });
+    const encabezado = todos && data.length
+      ? [el("li", { class: "directivos-vacio", role: "status" }, `${data.length} ${data.length === 1 ? "socio" : "socios"} en total.`)]
+      : [];
+    resultados.replaceChildren(...encabezado, ...(data.length ? data.map(s => el("li", {},
       el("button", { type: "button", class: "directivos-resultado", onclick: () => abrirFicha(s.id) },
-        fotoMiniatura(s),
+        fotoMiniatura(s, s.foto_path ? urlDe(s) : undefined),
         el("span", { class: "directivos-item-datos" },
           el("strong", {}, nombreDe(s)),
           el("span", {}, `DNI ${dniLindo(s.dni)} · ${ESTADOS[s.estado]} · ${tipoDe(s)}${s.numero_carnet ? ` · N.º ${s.numero_carnet}` : ""}`)
         )
       )
-    )) : [vacio("No se encontró ningún socio. Podés cargarlo en «Cargar socio».")]));
+    )) : [vacio(todos ? "Todavía no hay socios cargados." : "No se encontró ningún socio. Podés cargarlo en «Cargar socio».")]));
   });
 
   const opciones = (valores, actual) => Object.entries(valores).map(([valor, texto]) =>
@@ -232,9 +260,8 @@
         el("label", {}, "Teléfono", el("input", { name: "telefono", type: "tel", value: s.telefono || "" })),
         el("label", {}, "Estado", el("select", { name: "estado" }, opciones(ESTADOS, s.estado))),
         el("label", {}, "N.º de carnet", el("input", { name: "numero_carnet", value: s.numero_carnet || "", placeholder: "Ej. 962/3" })),
-        el("label", {}, "Tipo", el("select", { name: "disciplina" },
-          opciones({ "": "Solo socio", ...Object.fromEntries(Object.entries(DISCIPLINAS).map(([k, v]) => [k, `Jugador · ${v}`])) }, s.disciplina))),
-        el("label", {}, "Aviso para el socio", el("input", { name: "observacion", value: s.observacion || "", placeholder: "Opcional (se muestra si está rechazado)" }))
+        el("label", {}, "Aviso para el socio", el("input", { name: "observacion", value: s.observacion || "", placeholder: "Opcional (se muestra si está rechazado)" })),
+        casillasDisciplinas(disciplinasDe(s))
       ),
       el("label", { class: "socios-archivo" }, "Cambiar foto", el("input", { name: "foto", type: "file", accept: "image/*" })),
       el("p", { class: "socios-error", role: "alert", "data-error": true }),
@@ -251,7 +278,7 @@
         telefono: form.telefono.value.trim() || null,
         estado: form.estado.value,
         numero_carnet: form.numero_carnet.value.trim() || null,
-        disciplina: form.disciplina.value || null,
+        disciplinas: disciplinasMarcadas(form),
         observacion: form.observacion.value.trim() || null
       };
       if (!cambios.nombre || !cambios.apellido || !cambios.fecha_nacimiento) return mostrarError(form, "Completá nombre, apellido y fecha de nacimiento.");
@@ -452,7 +479,7 @@
       const cambios = {
         estado: "activo",
         numero_carnet: formCargar.numero_carnet.value.trim() || null,
-        disciplina: formCargar.disciplina.value || null
+        disciplinas: disciplinasMarcadas(formCargar)
       };
       const { error: errorAlta } = await sb.from("socios").update(cambios).eq("id", id);
       if (errorAlta) throw errorAlta;

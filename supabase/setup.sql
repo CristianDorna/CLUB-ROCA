@@ -7,7 +7,7 @@
 --   CADETE I     menos de 5 años   sin cargo
 --   CADETE       5 a 14 años       $2500 por mes
 --   COLABORADOR  15 años o más     $5000 por mes
---   JUGADOR      cualquier edad    $30000 por mes (incluye la cuota social)
+--   JUGADOR      cualquier edad    $30000 por mes por cada disciplina (incluye la cuota social)
 -- Si cambian los valores, cambialos acá (funciones cuota_de y cuota_mensual)
 -- y también en socios.js (CATEGORIAS y CUOTA_JUGADOR), y volvé a ejecutar este archivo.
 -- =====================================================================
@@ -31,10 +31,12 @@ returns integer language sql stable as $$
   end
 $$;
 
--- Lo que paga por mes: el jugador paga solo la cuota de jugador (ya incluye la social).
-create or replace function public.cuota_mensual(nacimiento date, disciplina text)
+-- Lo que paga por mes: el jugador paga $30000 por cada disciplina (ya incluye la social).
+create or replace function public.cuota_mensual(nacimiento date, disciplinas text[])
 returns integer language sql stable as $$
-  select case when disciplina is not null then 30000 else public.cuota_de(nacimiento) end
+  select case when coalesce(cardinality(disciplinas), 0) > 0
+              then 30000 * cardinality(disciplinas)
+              else public.cuota_de(nacimiento) end
 $$;
 
 -- ---------- Directivos ----------
@@ -85,12 +87,25 @@ create table if not exists public.socios (
 -- si queda vacío, el carnet muestra el número automático.
 alter table public.socios add column if not exists numero_carnet text;
 
--- Si además juega: disciplina del carnet de jugador (vacío = solo socio).
--- Para agregar una disciplina, sumala acá y en socios.js / socios.html.
+-- Si además juega: disciplinas que hace (una o varias; vacío = solo socio).
+-- Tiene un carnet de jugador por cada una. Para agregar una disciplina, sumala acá
+-- (en la lista de socios_disciplinas_validas) y en socios.js / socios.html.
+create or replace function public.sin_repetidos(lista text[])
+returns boolean language sql immutable as $$
+  select coalesce(cardinality(lista), 0) = (select count(distinct x) from unnest(lista) as x)
+$$;
+alter table public.socios add column if not exists disciplinas text[] not null default '{}';
+alter table public.socios drop constraint if exists socios_disciplinas_validas;
+alter table public.socios add constraint socios_disciplinas_validas
+  check (disciplinas <@ array['futbol-infantil', 'futbol-femenino', 'arqueria', 'taekwondo']::text[]
+         and public.sin_repetidos(disciplinas));
+
+-- Antes se guardaba una sola disciplina en la columna "disciplina": se pasa a la lista.
+-- (La columna vieja queda vacía y ya no se usa.)
 alter table public.socios add column if not exists disciplina text;
-alter table public.socios drop constraint if exists socios_disciplina_valida;
-alter table public.socios add constraint socios_disciplina_valida
-  check (disciplina in ('futbol-infantil', 'futbol-femenino', 'arqueria', 'taekwondo'));
+update public.socios
+   set disciplinas = array[disciplina], disciplina = null
+ where disciplina is not null;
 
 alter table public.socios enable row level security;
 drop policy if exists "ver mi ficha" on public.socios;
@@ -106,7 +121,7 @@ drop policy if exists "directivos editan socios" on public.socios;
 create policy "directivos editan socios" on public.socios
   for update to authenticated
   using ((select public.es_directivo())) with check ((select public.es_directivo()));
-grant update (nombre, apellido, fecha_nacimiento, telefono, foto_path, estado, observacion, numero_carnet, disciplina)
+grant update (nombre, apellido, fecha_nacimiento, telefono, foto_path, estado, observacion, numero_carnet, disciplina, disciplinas)
   on public.socios to authenticated;
 
 -- Al crear la cuenta se crea la ficha con los datos del formulario.
@@ -134,16 +149,17 @@ create trigger al_crear_usuario
   after insert on auth.users
   for each row execute function public.crear_socio();
 
--- El socio pide el alta con su foto (ya subida a su carpeta) y, si juega, su disciplina.
+-- El socio pide el alta con su foto (ya subida a su carpeta) y, si juega, sus disciplinas.
 drop function if exists public.solicitar_alta(text);
-create or replace function public.solicitar_alta(foto text, disciplina text default null)
+drop function if exists public.solicitar_alta(text, text);
+create or replace function public.solicitar_alta(foto text, disciplinas text[] default '{}')
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if foto is null or split_part(foto, '/', 1) <> auth.uid()::text then
     raise exception 'Foto inválida';
   end if;
   update public.socios
-     set foto_path = foto, disciplina = solicitar_alta.disciplina, estado = 'pendiente',
+     set foto_path = foto, disciplinas = coalesce(solicitar_alta.disciplinas, '{}'), estado = 'pendiente',
          observacion = null, solicitado_at = now()
    where id = auth.uid() and estado in ('registrado', 'rechazado');
   if not found then
@@ -151,8 +167,8 @@ begin
   end if;
 end
 $$;
-revoke execute on function public.solicitar_alta(text, text) from public, anon;
-grant execute on function public.solicitar_alta(text, text) to authenticated;
+revoke execute on function public.solicitar_alta(text, text[]) from public, anon;
+grant execute on function public.solicitar_alta(text, text[]) to authenticated;
 
 -- ---------- Pagos de cuota (transferencia + comprobante) ----------
 create table if not exists public.pagos (
@@ -208,7 +224,7 @@ begin
       raise exception 'No existe ese socio';
     end if;
     if new.monto is null or new.monto = 0 then
-      new.monto := public.cuota_mensual(s.fecha_nacimiento, s.disciplina);
+      new.monto := public.cuota_mensual(s.fecha_nacimiento, s.disciplinas);
     end if;
     return new;
   end if;
@@ -219,7 +235,7 @@ begin
     raise exception 'Primero tenés que pedir el alta como socio';
   end if;
   new.socio_id := s.id;
-  new.monto := public.cuota_mensual(s.fecha_nacimiento, s.disciplina);
+  new.monto := public.cuota_mensual(s.fecha_nacimiento, s.disciplinas);
   new.estado := 'en_revision';
   if new.monto = 0 then
     raise exception 'Tu categoría no paga cuota';
@@ -264,9 +280,9 @@ begin
     return format('Aprobado el pago informado por %s %s para %s ($%s)', initcap(s.nombre), initcap(s.apellido), registrar_pago.periodo, existente.monto);
   end if;
   insert into public.pagos (socio_id, periodo, monto, comprobante_path, estado)
-  values (s.id, registrar_pago.periodo, public.cuota_mensual(s.fecha_nacimiento, s.disciplina), null, 'aprobado');
+  values (s.id, registrar_pago.periodo, public.cuota_mensual(s.fecha_nacimiento, s.disciplinas), null, 'aprobado');
   return format('Registrado el pago de %s %s para %s ($%s)', initcap(s.nombre), initcap(s.apellido), registrar_pago.periodo,
-                public.cuota_mensual(s.fecha_nacimiento, s.disciplina));
+                public.cuota_mensual(s.fecha_nacimiento, s.disciplinas));
 end
 $$;
 -- Desde el panel de Supabase o desde la página por un directivo (lo controla la función).
@@ -372,9 +388,9 @@ select
   s.dni,
   s.fecha_nacimiento,
   public.categoria_de(s.fecha_nacimiento) as categoria,
-  public.cuota_mensual(s.fecha_nacimiento, s.disciplina) as cuota,
+  public.cuota_mensual(s.fecha_nacimiento, s.disciplinas) as cuota,
   s.estado,
-  s.disciplina,
+  array_to_string(s.disciplinas, ', ') as disciplinas,
   s.telefono,
   (select p.estado from public.pagos p
     where p.socio_id = s.id and p.periodo = to_char(current_date, 'YYYY-MM')
@@ -397,7 +413,7 @@ select
   s.nombre,
   s.dni,
   s.numero_carnet,
-  s.disciplina,
+  array_to_string(s.disciplinas, ', ') as disciplinas,
   p.comprobante_path as comprobante,
   p.creado_at
 from public.pagos p
@@ -410,3 +426,6 @@ revoke all on public.pagos_para_revisar from anon, authenticated;
 -- update auth.users
 --    set encrypted_password = extensions.crypt('ContraseñaNueva123', extensions.gen_salt('bf'))
 --  where email = '12345678@socios.clubroca.ar';
+
+-- ---------- Al final: que la página vea enseguida los cambios de la base ----------
+notify pgrst, 'reload schema';

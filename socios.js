@@ -10,7 +10,7 @@
     { nombre: "CADETE", edadHasta: 14, cuota: 2500 },
     { nombre: "COLABORADOR", edadHasta: Infinity, cuota: 5000 }
   ];
-  // Los jugadores pagan solo esta cuota: ya incluye la cuota social (mismo valor que en supabase/setup.sql).
+  // Los jugadores pagan esto por cada disciplina: ya incluye la cuota social (mismo valor que en supabase/setup.sql).
   const CUOTA_JUGADOR = 30000;
   // Disciplinas para el carnet de jugador (mismas claves que en supabase/setup.sql).
   const DISCIPLINAS = {
@@ -21,6 +21,15 @@
   };
   const DOMINIO_CUENTAS = "socios.clubroca.ar"; // La cuenta usa el DNI como usuario: 12345678@socios.clubroca.ar
   const FOTO_LADO_MAX = 900;
+
+  // Disciplinas de una ficha (lista). Lee también la columna vieja de una sola disciplina.
+  const disciplinasDe = ficha => (ficha?.disciplinas?.length ? ficha.disciplinas : (ficha?.disciplina ? [ficha.disciplina] : []))
+    .filter(clave => DISCIPLINAS[clave]);
+  // "fútbol infantil y arquería"
+  const listaDisciplinas = claves => {
+    const nombres = claves.map(clave => DISCIPLINAS[clave].toLowerCase());
+    return nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}` : nombres.join("");
+  };
 
   const config = window.CLUB_ROCA_SOCIOS || {};
   const $ = (selector, root = app) => root.querySelector(selector);
@@ -237,10 +246,12 @@
     await pintarPanel();
   };
 
-  // Cuota mensual: la de jugador reemplaza a la social (ya la incluye).
+  // Cuota mensual: la de jugador ($30.000 por cada disciplina) reemplaza a la social (ya la incluye).
   const cuotaDe = ficha => {
-    if (ficha.disciplina) {
-      return { monto: CUOTA_JUGADOR, detalle: `Jugador de ${DISCIPLINAS[ficha.disciplina]?.toLowerCase()} (incluye la cuota social)` };
+    const disciplinas = disciplinasDe(ficha);
+    if (disciplinas.length) {
+      const cuantas = disciplinas.length > 1 ? `${disciplinas.length} × ${pesos.format(CUOTA_JUGADOR)}, ` : "";
+      return { monto: CUOTA_JUGADOR * disciplinas.length, detalle: `Jugador de ${listaDisciplinas(disciplinas)} (${cuantas}incluye la cuota social)` };
     }
     const categoria = categoriaDe(ficha.fecha_nacimiento);
     return { monto: categoria.cuota, detalle: `Categoría ${categoria.nombre}` };
@@ -262,7 +273,7 @@
       registrado: "Todavía no sos socio. Completá la solicitud de alta.",
       rechazado: "Tu solicitud de alta necesita cambios. Revisá el aviso y volvé a enviarla.",
       pendiente: "Recibimos tu solicitud de alta. El club la está revisando.",
-      activo: `Socio ${categoria.nombre}${socio.disciplina ? ` · Jugador de ${DISCIPLINAS[socio.disciplina]?.toLowerCase()}` : ""}`
+      activo: `Socio ${categoria.nombre}${disciplinasDe(socio).length ? ` · Jugador de ${listaDisciplinas(disciplinasDe(socio))}` : ""}`
     };
     $("[data-saludo]").textContent = `Hola, ${socio.nombre}`;
     $("[data-estado-texto]").textContent = estados[socio.estado] || "";
@@ -286,12 +297,18 @@
   let fotoLista = null;
 
   const campoDisciplina = $("[data-disciplina]");
+  const casillasDisciplina = () => $$('[name="disciplinas"]', formAlta);
+  const disciplinasElegidas = () => casillasDisciplina().filter(casilla => casilla.checked).map(casilla => casilla.value);
   const esJugador = () => formAlta.tipo.value === "jugador";
   const mostrarDisciplina = () => {
     campoDisciplina.hidden = !esJugador();
-    formAlta.disciplina.required = esJugador();
+    const elegidas = disciplinasElegidas().length;
+    $("[data-disciplina-total]").textContent = elegidas
+      ? `${elegidas} ${elegidas === 1 ? "actividad" : "actividades"}: ${pesos.format(CUOTA_JUGADOR * elegidas)} por mes (incluye la cuota social).`
+      : `Marcá una o más. Cada actividad suma ${pesos.format(CUOTA_JUGADOR)} por mes.`;
   };
   $$('[name="tipo"]', formAlta).forEach(opcion => opcion.addEventListener("change", mostrarDisciplina));
+  casillasDisciplina().forEach(casilla => casilla.addEventListener("change", mostrarDisciplina));
 
   const pintarAlta = categoria => {
     $("[data-alta-categoria]").textContent = categoria.cuota
@@ -303,8 +320,9 @@
       ? `Aviso del club: ${socio.observacion}`
       : "El club pidió que vuelvas a enviar la solicitud (por ejemplo, con otra foto).";
     // Si la vuelve a enviar, arranca con lo que había elegido.
-    formAlta.tipo.value = socio.disciplina ? "jugador" : "socio";
-    formAlta.disciplina.value = socio.disciplina || "";
+    const anteriores = disciplinasDe(socio);
+    formAlta.tipo.value = anteriores.length ? "jugador" : "socio";
+    casillasDisciplina().forEach(casilla => { casilla.checked = anteriores.includes(casilla.value); });
     mostrarDisciplina();
   };
 
@@ -335,8 +353,8 @@
   formAlta.addEventListener("submit", async event => {
     event.preventDefault();
     if (!fotoLista) return mostrarError(formAlta, "Elegí o sacá una foto de frente con fondo liso.");
-    const disciplina = esJugador() ? formAlta.disciplina.value : null;
-    if (esJugador() && !disciplina) return mostrarError(formAlta, "Elegí en qué disciplina vas a jugar.");
+    const disciplinas = esJugador() ? disciplinasElegidas() : [];
+    if (esJugador() && !disciplinas.length) return mostrarError(formAlta, "Marcá al menos una disciplina en la que vas a jugar.");
     if (!formAlta.confirmo.checked) return mostrarError(formAlta, "Confirmá que la foto es de frente y con fondo liso.");
     mostrarError(formAlta, "");
     ocupado(formAlta, true, "Enviando…");
@@ -344,7 +362,7 @@
       const path = `${socio.id}/foto-${Date.now()}.jpg`;
       const { error: errorSubida } = await sb.storage.from("fotos-socios").upload(path, fotoLista, { contentType: "image/jpeg" });
       if (errorSubida) throw errorSubida;
-      const { error } = await sb.rpc("solicitar_alta", { foto: path, disciplina });
+      const { error } = await sb.rpc("solicitar_alta", { foto: path, disciplinas });
       if (error) throw error;
       formAlta.reset();
       mostrarDisciplina();
@@ -459,7 +477,7 @@
     }
   };
 
-  // Arma los carnets (socio y, si juega, jugador) de una ficha dentro de un contenedor.
+  // Arma los carnets (socio y, si juega, uno de jugador por cada disciplina) de una ficha dentro de un contenedor.
   // Lo usan la cuenta del socio y la ficha del panel de directivos.
   const plantillaCarnets = document.querySelector("[data-plantilla-carnets]");
   const crearCarnets = async (contenedor, ficha) => {
@@ -470,7 +488,17 @@
     const nombreCompleto = tipoTitulo(`${ficha.apellido} ${ficha.nombre}`);
     const numero = ficha.numero_carnet || String(ficha.numero);
     const carnetSocio = en('[data-tipo="socio"]');
-    const carnetJugador = en('[data-tipo="jugador"]');
+    const moldeJugador = en('[data-tipo="jugador"]');
+    const disciplinas = disciplinasDe(ficha);
+    // Una copia del carnet de jugador por cada disciplina, en el mismo orden.
+    const carnetsJugador = disciplinas.map(clave => {
+      const copia = moldeJugador.cloneNode(true);
+      copia.hidden = false;
+      copia.dataset.disciplina = clave;
+      moldeJugador.before(copia);
+      return copia;
+    });
+    moldeJugador.remove();
 
     // Esperar la letra del carnet para medir bien los textos largos.
     await document.fonts.load('italic 700 46px "Arimo"').catch(() => {});
@@ -479,18 +507,18 @@
     escribirEnCarnet(en("[data-carnet-nombre]"), nombreCompleto);
     carnetSocio.querySelector("svg").setAttribute("aria-label", `Carnet de socio ${tipoTitulo(categoria.nombre)} N.º ${numero}, ${nombreCompleto}`);
 
-    carnetJugador.hidden = !ficha.disciplina;
-    nodo.classList.toggle("carnets-dos", Boolean(ficha.disciplina));
-    if (ficha.disciplina) {
-      const disciplina = (DISCIPLINAS[ficha.disciplina] || ficha.disciplina)
-        .toUpperCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""); // "FUTBOL INFANTIL", sin tildes como el impreso
-      const [anio, mes, dia] = ficha.fecha_nacimiento.split("-");
-      escribirEnCarnet(en("[data-jugador-disciplina]"), disciplina);
-      escribirEnCarnet(en("[data-jugador-nombre]"), nombreCompleto);
-      escribirEnCarnet(en("[data-jugador-dni]"), `D.N.I.: ${Number(ficha.dni).toLocaleString("es-AR")}`);
-      escribirEnCarnet(en("[data-jugador-nacimiento]"), `Nac.: ${dia}/${mes}/${anio}`);
-      carnetJugador.querySelector("svg").setAttribute("aria-label", `Carnet de jugador de ${DISCIPLINAS[ficha.disciplina]}, ${nombreCompleto}`);
-    }
+    nodo.classList.toggle("carnets-dos", carnetsJugador.length > 0);
+    const [anio, mes, dia] = ficha.fecha_nacimiento.split("-");
+    carnetsJugador.forEach(carnet => {
+      const clave = carnet.dataset.disciplina;
+      const disciplina = DISCIPLINAS[clave].toUpperCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""); // "FUTBOL INFANTIL", sin tildes como el impreso
+      const enCarnet = selector => carnet.querySelector(selector);
+      escribirEnCarnet(enCarnet("[data-jugador-disciplina]"), disciplina);
+      escribirEnCarnet(enCarnet("[data-jugador-nombre]"), nombreCompleto);
+      escribirEnCarnet(enCarnet("[data-jugador-dni]"), `D.N.I.: ${Number(ficha.dni).toLocaleString("es-AR")}`);
+      escribirEnCarnet(enCarnet("[data-jugador-nacimiento]"), `Nac.: ${dia}/${mes}/${anio}`);
+      carnet.querySelector("svg").setAttribute("aria-label", `Carnet de jugador de ${DISCIPLINAS[clave]}, ${nombreCompleto}`);
+    });
 
     let fotoUrl = "";
     try {
@@ -502,7 +530,8 @@
 
     const archivo = tipo => `carnet-${tipo}-${ficha.dni}-${nombreCompleto.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[^a-z0-9]+/g, "-")}.png`;
     carnetSocio.querySelector("[data-descargar]").addEventListener("click", event => descargarCarnet(carnetSocio.querySelector("svg"), archivo("socio"), event.currentTarget));
-    carnetJugador.querySelector("[data-descargar]").addEventListener("click", event => descargarCarnet(carnetJugador.querySelector("svg"), archivo("jugador"), event.currentTarget));
+    carnetsJugador.forEach(carnet => carnet.querySelector("[data-descargar]").addEventListener("click", event =>
+      descargarCarnet(carnet.querySelector("svg"), archivo(`jugador-${carnet.dataset.disciplina}`), event.currentTarget)));
     en("[data-imprimir]").addEventListener("click", () => imprimirCarnets(nodo));
     return nodo;
   };
@@ -653,7 +682,7 @@
   });
 
   window.ClubRocaSocios = {
-    sb, config, DISCIPLINAS, CUOTA_JUGADOR, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
+    sb, config, DISCIPLINAS, CUOTA_JUGADOR, disciplinasDe, listaDisciplinas, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
     limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets
   };
 

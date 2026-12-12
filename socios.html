@@ -55,7 +55,7 @@
         <div class="socios-categoria"><span>Menos de 5 años</span><strong>CADETE I</strong><b>Sin cargo</b></div>
         <div class="socios-categoria"><span>De 5 a 14 años</span><strong>CADETE</strong><b>$2.500 <small>/ mes</small></b></div>
         <div class="socios-categoria"><span>15 años o más</span><strong>COLABORADOR</strong><b>$5.000 <small>/ mes</small></b></div>
-        <div class="socios-categoria socios-categoria-jugador"><span>Incluye la cuota social</span><strong>JUGADOR</strong><b>$30.000 <small>/ mes</small></b></div>
+        <div class="socios-categoria socios-categoria-jugador"><span>Por cada actividad · incluye la cuota social</span><strong>JUGADOR</strong><b>$30.000 <small>/ mes</small></b></div>
       </div>
     </section>
 
@@ -182,8 +182,8 @@
 
           <div id="dpanel-buscar" role="tabpanel" aria-labelledby="dtab-buscar" data-dpanel="buscar" hidden>
             <form class="directivos-busqueda" data-form="buscar" role="search">
-              <label class="visually-hidden" for="buscar-socio">DNI, apellido o nombre</label>
-              <input id="buscar-socio" name="q" type="search" placeholder="DNI, apellido o nombre" autocomplete="off">
+              <label class="visually-hidden" for="buscar-socio">DNI, apellido, nombre o «todos»</label>
+              <input id="buscar-socio" name="q" type="search" placeholder="DNI, apellido, nombre o «todos»" autocomplete="off">
               <button class="socios-submit" type="submit">Buscar</button>
             </form>
             <ul class="directivos-lista" data-resultados></ul>
@@ -200,15 +200,15 @@
                 <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" required></label>
                 <label>Teléfono<input name="telefono" type="tel" placeholder="Opcional"></label>
                 <label>N.º de carnet<input name="numero_carnet" placeholder="Ej. 962/3 (opcional)"></label>
-                <label>Tipo
-                  <select name="disciplina">
-                    <option value="">Solo socio</option>
-                    <option value="futbol-infantil">Jugador · Fútbol infantil</option>
-                    <option value="futbol-femenino">Jugador · Fútbol femenino</option>
-                    <option value="arqueria">Jugador · Arquería</option>
-                    <option value="taekwondo">Jugador · Taekwondo</option>
-                  </select>
-                </label>
+                <fieldset class="socios-disciplina">
+                  <legend>Juega en (vacío = solo socio)</legend>
+                  <div class="socios-disciplinas">
+                    <label><input type="checkbox" name="disciplinas" value="futbol-infantil"> Fútbol infantil</label>
+                    <label><input type="checkbox" name="disciplinas" value="futbol-femenino"> Fútbol femenino</label>
+                    <label><input type="checkbox" name="disciplinas" value="arqueria"> Arquería</label>
+                    <label><input type="checkbox" name="disciplinas" value="taekwondo"> Taekwondo</label>
+                  </div>
+                </fieldset>
                 <label>Contraseña inicial<input name="password" required minlength="8" autocomplete="off"></label>
               </div>
               <div class="socios-foto">
@@ -252,17 +252,18 @@
             <fieldset class="socios-tipo">
               <legend>¿Cómo te asociás?</legend>
               <label><input type="radio" name="tipo" value="socio" checked> <span><strong>Solo socio</strong><small>Carnet de socio. Pagás la cuota social de tu categoría.</small></span></label>
-              <label><input type="radio" name="tipo" value="jugador"> <span><strong>Socio y jugador</strong><small>Carnet de socio y de jugador. $30.000 por mes, ya incluye la cuota social.</small></span></label>
+              <label><input type="radio" name="tipo" value="jugador"> <span><strong>Socio y jugador</strong><small>Carnet de socio y uno de jugador por cada actividad. $30.000 por mes por cada actividad, ya incluye la cuota social.</small></span></label>
             </fieldset>
-            <label class="socios-disciplina" data-disciplina hidden>Disciplina
-              <select name="disciplina">
-                <option value="">Elegí una disciplina</option>
-                <option value="futbol-infantil">Fútbol infantil</option>
-                <option value="futbol-femenino">Fútbol femenino</option>
-                <option value="arqueria">Arquería</option>
-                <option value="taekwondo">Taekwondo</option>
-              </select>
-            </label>
+            <fieldset class="socios-disciplina" data-disciplina hidden>
+              <legend>¿En qué actividades vas a jugar?</legend>
+              <div class="socios-disciplinas">
+                <label><input type="checkbox" name="disciplinas" value="futbol-infantil"> Fútbol infantil</label>
+                <label><input type="checkbox" name="disciplinas" value="futbol-femenino"> Fútbol femenino</label>
+                <label><input type="checkbox" name="disciplinas" value="arqueria"> Arquería</label>
+                <label><input type="checkbox" name="disciplinas" value="taekwondo"> Taekwondo</label>
+              </div>
+              <p class="socios-ayuda" data-disciplina-total aria-live="polite"></p>
+            </fieldset>
             <label class="socios-check"><input name="confirmo" type="checkbox" required> Confirmo que la foto es de frente y con fondo liso.</label>
             <p class="socios-error" role="alert" data-error></p>
             <button class="socios-submit" type="submit">Enviar solicitud</button>

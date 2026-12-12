@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f4d">
+  <meta name="robots" content="noindex">
+  <title>Club Roca — Sitio en construcción</title>
+  <link rel="icon" href="/fotos/app-icono-club-180.png">
+  <link rel="apple-touch-icon" href="/fotos/app-icono-club-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --navy: #101f4d; --blue: #263dba; --red: #df302b; --paper: #f7f7f4; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; color: var(--navy); background: var(--paper); font-family: "DM Sans", sans-serif; }
+    .franja { height: 10px; background: linear-gradient(var(--blue) 0 40%, #fff 40% 60%, var(--red) 60%); flex: 0 0 auto; }
+    main { flex: 1; display: grid; place-items: center; padding: 40px 6%; text-align: center; }
+    .caja { max-width: 560px; }
+    .logo { width: 132px; height: 132px; margin: 0 auto 26px; border-radius: 50%; object-fit: contain; padding: 8px; background: #fff; box-shadow: 0 10px 30px rgba(16, 31, 77, .18); }
+    .kicker { margin: 0 0 12px; color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .18em; }
+    h1 { margin: 0; font: 800 clamp(38px, 9vw, 64px)/1 "Outfit", sans-serif; letter-spacing: -.03em; }
+    h1 span { color: var(--red); }
+    .texto { margin: 18px auto 30px; max-width: 440px; color: #4f5566; font-size: 15px; line-height: 1.7; }
+    .datos { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .datos li { padding: 14px 18px; background: #fff; border: 1px solid #e3e4ea; border-radius: 6px; font-size: 14px; }
+    .datos small { display: block; margin-bottom: 4px; color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+    .datos a { color: var(--navy); font-weight: 700; text-decoration: none; }
+    .datos a:hover { color: var(--red); }
+    footer { padding: 18px; color: #7a7f8d; font-size: 11px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="franja" aria-hidden="true"></div>
+  <main>
+    <div class="caja">
+      <img class="logo" src="/fotos/logo.jpg" alt="Escudo del Club Roca" width="132" height="132">
+      <p class="kicker">CLUB ROCA · FERROCARRIL GRAL. ROCA</p>
+      <h1>Sitio en<br><span>construcción.</span></h1>
+      <p class="texto">Estamos armando la nueva página del club. Muy pronto vas a poder conocer las actividades, la temporada de pileta y el área de socios.</p>
+      <ul class="datos">
+        <li><small>DIRECCIÓN</small><a href="https://www.google.com/maps/search/?api=1&query=Club+Roca+Jose+Ingenieros+397+Remedios+de+Escalada" target="_blank" rel="noreferrer">José Ingenieros 397, Remedios de Escalada</a></li>
+        <li><small>INSTAGRAM</small><a href="https://www.instagram.com/club_roca/" target="_blank" rel="noreferrer">@club_roca</a></li>
+      </ul>
+    </div>
+  </main>
+  <footer>Club Personal de Dirección Ferrocarril Gral. Roca</footer>
+  <div class="franja" aria-hidden="true"></div>
+  <script>
+    // Si este navegador tenía instalada la versión anterior, se borra su copia guardada.
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+  </script>
+</body>
+</html>

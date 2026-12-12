@@ -249,3 +249,81 @@
     });
   });
 })();
+(() => {
+  // Video de fondo de la portada: botón para pausarlo y, si la persona pidió menos movimiento, queda quieto.
+  const video = document.querySelector("[data-hero-video]");
+  const boton = document.querySelector("[data-hero-pausa]");
+  const sonido = document.querySelector("[data-hero-sonido]");
+  if (!video || !boton) return;
+  // Los navegadores no dejan arrancar con sonido: empieza en silencio y se activa con el botón.
+  const pintarSonido = () => {
+    if (!sonido) return;
+    sonido.innerHTML = video.muted ? '<span aria-hidden="true">🔊</span> Activar' : '<span aria-hidden="true">🔇</span> Silenciar';
+    sonido.setAttribute("aria-label", video.muted ? "Activar sonido" : "Silenciar");
+    sonido.setAttribute("aria-pressed", String(!video.muted));
+  };
+  sonido?.addEventListener("click", () => {
+    video.muted = !video.muted;
+    if (!video.muted && video.paused) video.play().catch(() => {});
+    pintarSonido();
+  });
+  video.addEventListener("volumechange", pintarSonido);
+  pintarSonido();
+  const pintar = () => {
+    const pausado = video.paused;
+    boton.textContent = pausado ? "Reproducir video" : "Pausar video";
+    boton.setAttribute("aria-pressed", String(pausado));
+  };
+  const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (menosMovimiento.matches) {
+    video.removeAttribute("autoplay");
+    video.pause();
+  } else {
+    video.play().catch(() => {}); // algunos celulares en ahorro de batería no lo dejan arrancar solo
+  }
+  boton.addEventListener("click", () => {
+    if (video.paused) video.play().catch(() => {}); else video.pause();
+  });
+  video.addEventListener("play", pintar);
+  video.addEventListener("pause", pintar);
+  pintar();
+})();
+(() => {
+  // Video completo de los 50 años en una ventana sobre la página: un archivo del sitio o YouTube.
+  const enlace = document.querySelector("[data-video-completo]");
+  const dialogo = document.querySelector("[data-video-dialogo]");
+  if (!enlace || !dialogo) return;
+  const url = enlace.getAttribute("href") || "";
+  const id = (url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/) || [])[1];
+  const esArchivo = /\.mp4($|\?)/i.test(url);
+  if (!id && !esArchivo) return; // sin video el botón sigue oculto
+  enlace.hidden = false;
+  const marco = dialogo.querySelector("[data-video-marco]");
+  enlace.addEventListener("click", event => {
+    event.preventDefault();
+    let reproductor;
+    if (esArchivo) {
+      reproductor = document.createElement("video");
+      reproductor.src = url;
+      reproductor.controls = true;
+      reproductor.autoplay = true;
+      reproductor.playsInline = true;
+      reproductor.preload = "auto";
+      reproductor.poster = "fotos/video-portada.jpg";
+      reproductor.setAttribute("aria-label", "Video de los 50 años del Club Roca");
+    } else {
+      reproductor = document.createElement("iframe");
+      reproductor.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+      reproductor.title = "Video de los 50 años del Club Roca";
+      reproductor.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      reproductor.allowFullscreen = true;
+    }
+    marco.replaceChildren(reproductor);
+    const fondo = document.querySelector("[data-hero-video]");
+    if (fondo) { fondo.muted = true; fondo.pause(); }
+    dialogo.showModal();
+  });
+  dialogo.querySelector("[data-video-cerrar]").addEventListener("click", () => dialogo.close());
+  dialogo.addEventListener("click", event => { if (event.target === dialogo) dialogo.close(); });
+  dialogo.addEventListener("close", () => marco.replaceChildren()); // corta el sonido al cerrar
+})();

@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v23";
+const CACHE_NAME = "club-roca-v27";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -53,7 +53,10 @@ const APP_FILES = [
   "./fotos/parrilla fondo 1.jpeg",
   "./fotos/parrilla fondo 2.jpeg",
   "./fotos/natatorio 1.jpg",
-  "./fotos/natatorio 2.jpg"
+  "./fotos/natatorio 2.jpg",
+  "./fotos/video-portada.jpg",
+  "./fotos/historia-jardin.jpg",
+  "./fotos/historia-cancha.jpg"
 ];
 
 self.addEventListener("install", event => {
@@ -80,6 +83,8 @@ self.addEventListener("fetch", event => {
 
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  // Los videos van directo a la red: se piden por partes y no conviene guardarlos.
+  if (event.request.destination === "video" || requestUrl.pathname.endsWith(".mp4")) return;
 
   // Primero la red (para ver siempre la versión nueva); si no hay conexión, la copia guardada.
   // "no-cache" hace que el navegador pregunte siempre al servidor si hay una versión nueva,

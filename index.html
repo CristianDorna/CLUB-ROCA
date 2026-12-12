@@ -28,6 +28,7 @@
       <button class="page-menu-toggle" type="button" aria-expanded="false" aria-controls="page-menu-list" data-page-menu-toggle><span class="page-menu-icon" aria-hidden="true"></span>Menú</button>
       <div class="page-menu-list" id="page-menu-list" hidden>
         <a href="index.html" aria-current="page">Inicio</a>
+        <a href="index.html#historia">Historia</a>
         <a href="socios.html">Socios</a>
         <a href="futbol-infantil.html">Fútbol infantil</a>
         <a href="futbol-femenino.html">Fútbol femenino</a>
@@ -40,18 +41,58 @@
   </header>
 
   <main>
-    <section class="hero" id="inicio">
-      <img class="hero-photo" src="fotos/casona.jpg" alt="Vista de la casona del Club Roca">
+    <section class="hero hero-con-video" id="inicio">
+      <video class="hero-photo hero-video" autoplay muted loop playsinline preload="auto" poster="fotos/video-portada.jpg" aria-hidden="true" data-hero-video>
+        <source src="fotos/video-portada-movil.mp4" type="video/mp4" media="(max-width: 700px)">
+        <source src="fotos/video-portada.mp4" type="video/mp4">
+      </video>
       <div class="hero-shade"></div>
       <div class="hero-content">
-        <p class="eyebrow"><span></span>FERROCARRIL GRAL. ROCA · REMEDIOS DE ESCALADA</p>
+        <p class="eyebrow"><span></span>DESDE 1976 · REMEDIOS DE ESCALADA</p>
         <h1>Un club.<br>Un montón de <em>historias.</em></h1>
-        <p class="hero-copy">Deporte, actividades y buenos momentos para compartir. Te damos la bienvenida al Club Roca.</p>
-        <a class="button button-light" href="#club">Conocé el club <span aria-hidden="true">↓</span></a>
+        <p class="hero-copy">Familia, barrio y pasión ferroviaria. Deporte, actividades y buenos momentos para compartir: te damos la bienvenida al Club Roca.</p>
+        <div class="hero-acciones">
+          <a class="button button-light" href="#historia">Nuestra historia <span aria-hidden="true">↓</span></a>
+          <!-- Video completo de los 50 años: un archivo del sitio (.mp4) o un enlace de YouTube. Si queda vacío, el botón no se muestra. -->
+          <a class="button button-ghost" href="fotos/50-aniversario-completo.mp4" data-video-completo hidden><span class="button-play" aria-hidden="true">▶</span> Ver el video completo</a>
+        </div>
       </div>
-      <div class="hero-note"><span></span> </div>
+      <div class="hero-controles">
+        <button class="hero-pausa" type="button" data-hero-sonido aria-pressed="false" aria-label="Activar sonido"><span aria-hidden="true">🔊</span> Activar</button>
+        <button class="hero-pausa" type="button" data-hero-pausa aria-pressed="false">Pausar video</button>
+      </div>
       <img class="hero-logo" src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="Logo del Club Ferrocarril Gral. Roca" width="140" height="140">
     </section>
+
+    <section class="historia section-wrap" id="historia">
+      <div class="historia-encabezado">
+        <div class="section-kicker">NUESTRA HISTORIA</div>
+        <h2>50 años de familia,<br><span>barrio y pasión ferroviaria.</span></h2>
+      </div>
+      <div class="historia-grid">
+        <div class="historia-texto">
+          <p>El Club Roca nació el 22 de noviembre de 1976, cuando directivos del ferrocarril de la línea Roca se reunieron en el subsuelo de Plaza Constitución y dieron vida a una asociación sin fines de lucro que encontró su hogar en una Casona Histórica del año 1915 en la localidad de Remedios de Escalada. Con esfuerzo y dedicación, durante los años venideros, se construyeron las bases de lo que hoy es nuestro querido club, pero inicialmente su uso era exclusivo para jefes ferroviarios.</p>
+          <p>En el año 2007, con visión y compromiso se abrieron las puertas a la comunidad y se emprendieron importantes obras de nuevos espacios y mejoras en las instalaciones para el disfrute de socios y vecinos del barrio. Desde hace varias décadas se ceden espacios de la institución a las escuelas de la zona para que alumnos realicen Educación Física. A su vez continúan dictándose diversas disciplinas y actividades en el club entre las que se destacan: Fútbol, Arquería, Kun Fu, el Centro de Jubilados “Sobre el Riel” y en temporada de verano la Colonia de Vacaciones para las infancias. El fútbol infantil del Roca, se ganó un lugar destacado en la memoria y en el corazón del barrio, formando equipos competitivos con distintas generaciones de pibes, cosechando victorias en torneos locales y provinciales.</p>
+          <p>Hoy, al cumplirse el Centenario de nuestro barrio, el Club Roca sigue siendo un lugar de encuentro donde el disfrute, el deporte y los vínculos se entrelazan. En constante evolución, la institución no se detiene y sigue creciendo para brindar lo mejor a la comunidad de Remedios de Escalada.</p>
+        </div>
+        <div class="historia-fotos">
+          <img src="fotos/historia-jardin.jpg" alt="Jardín de la Casona Histórica, con palmeras y el camino de piedra" loading="lazy" width="900" height="1199">
+          <img src="fotos/historia-cancha.jpg" alt="Cancha de fútbol del club bajo la red, con cielo azul" loading="lazy" width="900" height="1166">
+        </div>
+      </div>
+      <ol class="historia-linea" aria-label="Momentos del club">
+        <li><strong>1915</strong><span>Se construye la Casona Histórica en Remedios de Escalada.</span></li>
+        <li><strong>1976</strong><span>El 22 de noviembre nace el club, en el subsuelo de Plaza Constitución.</span></li>
+        <li><strong>2007</strong><span>Se abren las puertas a la comunidad y llegan nuevas obras.</span></li>
+        <li><strong>Hoy</strong><span>Un lugar de encuentro que sigue creciendo con el barrio.</span></li>
+      </ol>
+      <blockquote class="historia-cita">El Club Roca, un espacio verde que abraza a nuestra ciudad, es y será siempre un símbolo de familia, barrio y pasión ferroviaria.</blockquote>
+    </section>
+
+    <dialog class="video-completo" data-video-dialogo aria-label="Video de los 50 años del Club Roca">
+      <button type="button" class="album-close" data-video-cerrar aria-label="Cerrar video">✕</button>
+      <div class="video-completo-marco" data-video-marco></div>
+    </dialog>
 
     <section class="intro section-wrap" id="club">
       <div class="section-kicker">BIENVENIDOS A CASA</div>

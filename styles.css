@@ -26,11 +26,16 @@ img { display: block; max-width: 100%; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--white);
+  /* Franjas con los colores del club: azul, blanca más fina y roja. */
+  background: linear-gradient(180deg, var(--navy) 36%, var(--white) 36% 64%, var(--red) 64%);
 }
 .brand { display: inline-flex; gap: 12px; align-items: center; color: var(--navy); text-decoration: none; }
 .brand img { width: 66px; height: 66px; object-fit: contain; }
-.brand span { display: grid; gap: 2px; }
+/* El nombre va en blanco sobre la franja azul y el subtítulo en azul dentro de la blanca. */
+.site-header .brand span { display: grid; grid-template-rows: 17px 10px 17px; gap: 8px; align-items: center; }
+.site-header .brand strong { color: var(--white); }
+.site-header .brand img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.site-header .socios-button, .site-header .install-app-button, .site-header .page-menu-toggle { box-shadow: 0 0 0 2px var(--white); }
 .brand strong { font: 800 17px/1 var(--font-display); letter-spacing: .06em; }
 .brand small { font-size: 8px; font-weight: 700; letter-spacing: .12em; }
 .page-menu { position: relative; margin-left: 10px; }
@@ -69,25 +74,57 @@ img { display: block; max-width: 100%; }
 .button { display: inline-flex; align-items: center; justify-content: space-between; gap: 32px; padding: 14px 18px; border-radius: 3px; text-decoration: none; font-size: 12px; font-weight: 700; }
 .button-light { color: var(--navy); background: var(--white); }
 .button-light:hover { background: #e9ebf5; }
+.button-con-logo { gap: 16px; padding-top: 6px; padding-bottom: 6px; }
+.button-con-logo img { width: 34px; height: 34px; object-fit: contain; mix-blend-mode: multiply; }
 .hero-note { position: absolute; z-index: 1; bottom: 30px; left: 7.5%; color: #d3d6e0; font-size: 11px; }
 .hero-note span { margin-right: 11px; color: white; font-weight: 700; }
-.hero-logo { position: absolute; z-index: 1; right: 7.5%; bottom: 30px; width: 92px; height: 92px; padding: 5px; object-fit: contain; background: var(--white); border-radius: 50%; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
 .hero-mark { position: absolute; right: 7.5%; bottom: 40px; color: rgba(255,255,255,.92); text-align: right; font: 800 36px/.8 var(--font-display); letter-spacing: .05em; }
 .hero-mark span { font: 600 8px var(--font-body); letter-spacing: .19em; }
 
 /* Portada con video de fondo */
 .hero-con-video { min-height: max(610px, calc(100svh - 82px)); }
 .hero-video { object-fit: cover; object-position: center; }
-.hero-con-video .hero-shade { background: linear-gradient(90deg, rgba(10, 23, 58, .9) 0%, rgba(10, 23, 58, .62) 50%, rgba(10, 23, 58, .18) 100%), linear-gradient(0deg, rgba(9, 20, 53, .55), transparent 45%); }
+/* Degradé con los colores del club: azul arriba y detrás del texto, rojo abajo. */
+.hero-con-video .hero-shade { background: linear-gradient(180deg, rgba(16, 31, 77, .82) 0%, rgba(16, 31, 77, .68) 45%, rgba(38, 61, 186, .6) 68%, rgba(223, 48, 43, .78) 100%); }
+.hero-con-video .hero-content { text-align: center; }
+.hero-con-video .eyebrow, .hero-con-video .hero-acciones { justify-content: center; }
+.hero-con-video .hero-copy { max-width: 560px; margin-right: auto; margin-left: auto; }
 .hero-acciones { display: flex; flex-wrap: wrap; gap: 12px; }
 .button-ghost { gap: 10px; color: var(--white); background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .55); backdrop-filter: blur(6px); }
 .button-ghost:hover { background: rgba(255, 255, 255, .22); }
 .button-ghost[hidden] { display: none; }
 .button-play { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--navy); background: var(--white); font-size: 9px; padding-left: 2px; }
-.hero-controles { position: absolute; z-index: 1; bottom: 30px; left: 7.5%; display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-controles { position: absolute; z-index: 1; right: 0; bottom: 30px; left: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .hero-pausa { padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 999px; color: #e7e9f0; background: rgba(9, 16, 36, .35); font: 600 11px var(--font-body); cursor: pointer; }
 .hero-pausa:hover { background: rgba(9, 16, 36, .6); }
 .hero-pausa:focus-visible, .button-ghost:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+
+/* A los 5 segundos de video los textos se van como un tren: cada renglón es un vagón
+   (tirón del enganche y acelera). Los botones quedan. app.js pone y saca .hero-en-viaje. */
+.hero h1 .hero-vagon { display: block; }
+.hero-con-video .hero-shade { transition: opacity 1.6s ease; }
+.hero-vagon { animation: vagon-llega 1.3s cubic-bezier(.12, .75, .25, 1) backwards; }
+.hero-en-viaje .hero-vagon { animation: vagon-sale 2.2s both; pointer-events: none; }
+.hero-en-viaje .hero-vagon:nth-child(2) { animation-delay: .22s; }
+.hero-en-viaje .hero-copy.hero-vagon { animation-delay: .44s; }
+.hero-en-viaje .hero-shade { opacity: .45; transition-delay: 1.4s; }
+/* Sin la sombra, los botones transparentes necesitan fondo propio para leerse. */
+.hero-en-viaje .button-ghost, .hero-en-viaje .hero-controles .hero-pausa { background-color: rgba(13, 22, 56, .78); }
+@keyframes vagon-sale {
+  0% { transform: none; opacity: 1; animation-timing-function: ease-out; }
+  14% { transform: translateX(-16px); animation-timing-function: ease-in-out; }
+  24% { transform: translateX(6px); animation-timing-function: cubic-bezier(.6, .02, .9, .5); }
+  96% { opacity: 1; }
+  100% { transform: translateX(105vw) skewX(-8deg); opacity: 0; }
+}
+@keyframes vagon-llega {
+  from { transform: translateX(-105vw) skewX(-6deg); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-vagon { animation: none; transition: opacity .6s; }
+  .hero-en-viaje .hero-vagon { animation: none; opacity: 0; }
+}
 
 /* Nuestra historia */
 .historia { padding-top: 96px; padding-bottom: 40px; }
@@ -339,7 +376,6 @@ img { display: block; max-width: 100%; }
   .hero-copy { max-width: 335px; font-size: 14px; }
   .hero-note { left: 5%; font-size: 10px; }
   .hero-mark { right: 5%; font-size: 27px; }
-  .hero-logo { right: 5%; bottom: 20px; width: 60px; height: 60px; padding: 3px; }
   .intro { padding-top: 66px; padding-bottom: 60px; }
   .intro-grid, .contact { grid-template-columns: 1fr; gap: 20px; }
   .intro h2, .section-heading h2, .contact h2 { font-size: 39px; }
@@ -349,8 +385,8 @@ img { display: block; max-width: 100%; }
   .quick-facts span { font-size: 10px; line-height: 1.5; }
   .facilities { padding-top: 15px; padding-bottom: 75px; }
   .hero-con-video { min-height: max(570px, calc(100svh - 72px)); }
-  .hero-acciones .button { flex: 1 1 auto; }
-  .hero-controles { left: 5%; bottom: 24px; max-width: 60%; }
+  .hero-acciones .button { flex: 1 1 auto; justify-content: center; }
+  .hero-controles { bottom: 24px; }
   .historia { padding-top: 64px; padding-bottom: 20px; }
   .historia-encabezado h2 { font-size: 34px; }
   .historia-grid { grid-template-columns: 1fr; gap: 26px; margin-top: 26px; }

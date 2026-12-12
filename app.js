@@ -286,6 +286,36 @@
   });
   video.addEventListener("play", pintar);
   video.addEventListener("pause", pintar);
+
+  // A los 5 segundos de video los textos se van como un tren (ver .hero-vagon en styles.css).
+  // Vuelven si se pausa el video, se mueve el mouse o se toca la pantalla.
+  const portada = video.closest(".hero");
+  let salida;
+  const programarSalida = () => {
+    clearTimeout(salida);
+    salida = setTimeout(() => portada.classList.add("hero-en-viaje"), 5000);
+  };
+  video.addEventListener("playing", () => {
+    if (!portada.classList.contains("hero-en-viaje")) programarSalida();
+  });
+  video.addEventListener("pause", () => {
+    clearTimeout(salida);
+    portada.classList.remove("hero-en-viaje");
+  });
+  const traerTextos = () => {
+    portada.classList.remove("hero-en-viaje");
+    if (!video.paused) programarSalida();
+  };
+  // El navegador también avisa "movimiento" cuando algo se desplaza bajo un mouse quieto: se ignora.
+  let mouseX, mouseY;
+  document.addEventListener("pointermove", ({ pointerType, screenX, screenY }) => {
+    if (pointerType !== "mouse" || (screenX === mouseX && screenY === mouseY)) return;
+    mouseX = screenX;
+    mouseY = screenY;
+    traerTextos();
+  });
+  document.addEventListener("click", traerTextos);
+  if (!video.paused && video.readyState > 2) programarSalida();
   pintar();
 })();
 (() => {

@@ -15,6 +15,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
+  <script src="tienda-productos.js" defer></script>
+  <script src="tienda.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -53,161 +55,10 @@
 
     <section class="detail-section">
       <h2>Productos</h2>
-      <div class="merch-filters" role="group" aria-label="Filtrar productos por categoría">
-        <button type="button" data-filter="todos" aria-pressed="true">Todos</button>
-        <button type="button" data-filter="indumentaria" aria-pressed="false">Indumentaria</button>
-        <button type="button" data-filter="entrenar" aria-pressed="false">Para entrenar</button>
-        <button type="button" data-filter="matero" aria-pressed="false">Matero</button>
-        <button type="button" data-filter="vasos" aria-pressed="false">Vasos y tazas</button>
-      </div>
-      <div class="merch-group" data-category="indumentaria">
-        <h3 class="merch-category">Indumentaria</h3>
-        <div class="merch-grid">
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Camiseta entrenamiento</h3>
-              <p>Talles de niños y adultos.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Camiseta de juego</h3>
-              <p>Talles de niños y adultos.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Buzo del club</h3>
-              <p>Con escudo bordado.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Medias</h3>
-              <p>Talles de niños y adultos.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/gorra.jpeg" alt="Gorra del Club Roca" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Gorra</h3>
-              <p>Talle único, regulable.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-        </div>
-      </div>
-      <div class="merch-group" data-category="entrenar">
-        <h3 class="merch-category">Para entrenar</h3>
-        <div class="merch-grid">
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Canilleras</h3>
-              <p>Talles de niños y adultos.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Bolso deportivo</h3>
-              <p>Para ir a entrenar o a la pileta.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Botinero</h3>
-              <p>Para llevar los botines aparte.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Botella térmica</h3>
-              <p>Mantiene la temperatura, ideal para entrenar.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Toallón</h3>
-              <p>Para la pileta o el vestuario.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-        </div>
-      </div>
-      <div class="merch-group" data-category="matero">
-        <h3 class="merch-category">Matero</h3>
-        <div class="merch-grid">
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Mate</h3>
-              <p>Con el escudo del club.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Termo</h3>
-              <p>Con el escudo del club.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Bolso matero</h3>
-              <p>Para llevar el mate, el termo y la yerba.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-        </div>
-      </div>
-      <div class="merch-group" data-category="vasos">
-        <h3 class="merch-category">Vasos y tazas</h3>
-        <div class="merch-grid">
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Taza</h3>
-              <p>Con el escudo del club.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Vaso de café</h3>
-              <p>Con el escudo del club.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-          <article class="merch-card">
-            <div class="merch-photo"><img src="fotos/escudo.svg" alt="" loading="lazy"></div>
-            <div class="merch-info">
-              <h3>Vaso fernetero</h3>
-              <p>Con el escudo del club.</p>
-              <strong>Consultar precio</strong>
-            </div>
-          </article>
-        </div>
-      </div>
+      <div class="merch-filters" role="group" aria-label="Filtrar productos por categoría" data-tienda-filtros></div>
+      <!-- Los productos, precios, talles y fotos se cambian en tienda-productos.js -->
+      <div data-tienda></div>
+      <noscript><p>Para ver los productos hay que activar JavaScript. También podés consultarnos por Instagram a @club_roca.</p></noscript>
       <p class="detail-note">Stock, talles y precios sujetos a disponibilidad. Para consultar o reservar, escribinos por Instagram a @club_roca o acercate al club en José Ingenieros 397.</p>
     </section>
     <div class="detail-bottom"><p>¿Querés conocer las actividades del club?</p><a href="index.html#programas">Ver actividades ↗</a></div>
@@ -226,17 +77,5 @@
     <span>Un lugar para encontrarnos.</span>
     <a href="index.html">Volver al inicio ↑</a>
   </footer>
-  <script>
-    (() => {
-      const buttons = document.querySelectorAll("[data-filter]");
-      const groups = document.querySelectorAll(".merch-group");
-      buttons.forEach(button => button.addEventListener("click", () => {
-        const filter = button.dataset.filter;
-        buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-        groups.forEach(group => { group.hidden = filter !== "todos" && group.dataset.category !== filter; });
-        button.closest(".detail-section").classList.toggle("merch-filtered", filter !== "todos");
-      }));
-    })();
-  </script>
 </body>
 </html>

@@ -156,6 +156,43 @@
         </form>
       </section>
 
+      <!-- Directivos: segundo paso para ingresar (código de una app del celular) -->
+      <section class="socios-box socios-acceso" data-view="paso-codigo" hidden>
+        <form class="socios-form" data-form="paso-codigo" novalidate>
+          <h2>Código del celular</h2>
+          <p class="socios-ayuda">Abrí la app de códigos de tu celular y escribí los 6 números que aparecen en «Club Roca».</p>
+          <label>Código<input class="socios-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Ingresar</button>
+          <p class="socios-ayuda">¿Perdiste o cambiaste el celular? Pedile a quien administra la página que reinicie tu código.</p>
+          <div class="socios-otras">
+            <button class="socios-link" type="button" data-sin-paso>Entrar sin el panel de directivos</button>
+            <button class="socios-link" type="button" data-salir>Cerrar sesión</button>
+          </div>
+        </form>
+      </section>
+      <section class="socios-box socios-acceso" data-view="paso-activar" hidden>
+        <form class="socios-form" data-form="paso-activar" novalidate>
+          <h2>Activá el segundo paso</h2>
+          <p class="socios-ayuda">Los directivos ven los datos de todos los socios. Por eso, además de la contraseña, necesitan un código que aparece en su celular.</p>
+          <ol class="socios-pasos">
+            <li>Instalá en tu celular <strong>Google Authenticator</strong> (o Microsoft Authenticator).</li>
+            <li>En la app, tocá <strong>+</strong> y escaneá este código:
+              <img class="socios-qr" alt="Código QR para la app de códigos" width="190" height="190" data-qr>
+              <span class="socios-ayuda">¿Estás en el mismo celular? <a data-qr-enlace>Abrilo en la app</a> o elegí «Ingresar clave» y pegá: <code data-qr-clave></code></span>
+            </li>
+            <li>Escribí los 6 números que muestra la app.</li>
+          </ol>
+          <label>Código<input class="socios-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Activar e ingresar</button>
+          <div class="socios-otras">
+            <button class="socios-link" type="button" data-sin-paso>Más tarde (entrar sin el panel de directivos)</button>
+            <button class="socios-link" type="button" data-salir>Cerrar sesión</button>
+          </div>
+        </form>
+      </section>
+
       <!-- Panel del socio -->
       <section class="socios-panel" data-view="panel" hidden>
         <div class="socios-saludo">

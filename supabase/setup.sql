@@ -54,9 +54,12 @@ create policy "ver si soy directivo" on public.directivos
 revoke insert, update, delete on public.directivos from anon, authenticated;
 grant select on public.directivos to authenticated;
 
+-- Para actuar como directivo hay que haber entrado con los dos pasos: contraseña y código
+-- del celular ("aal2"). Solo con la contraseña, la cuenta ve nada más que sus propios datos.
 create or replace function public.es_directivo()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.directivos where id = auth.uid())
+  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+     and exists (select 1 from public.directivos where id = auth.uid())
 $$;
 revoke execute on function public.es_directivo() from public, anon;
 grant execute on function public.es_directivo() to authenticated;
@@ -653,6 +656,12 @@ revoke all on public.pagos_para_revisar from anon, authenticated;
 --    set encrypted_password = extensions.crypt('PONER-UNA-AL-AZAR', extensions.gen_salt('bf')),
 --        raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"clave_temporal": true}'::jsonb
 --  where email = '12345678@socios.club-roca.com.ar';
+
+-- ---------- Si un directivo pierde o cambia el celular ----------
+-- Ejecutá esto cambiando el DNI. Cuando vuelva a entrar, la página le pide activar el código
+-- en el celular nuevo. Hacelo solo si estás seguro de que es esa persona quien lo pide:
+-- delete from auth.mfa_factors
+--  where user_id = (select id from public.socios where dni = '12345678');
 
 -- ---------- Al final: que la página vea enseguida los cambios de la base ----------
 notify pgrst, 'reload schema';

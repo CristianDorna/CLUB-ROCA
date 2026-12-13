@@ -92,6 +92,8 @@
     if (/Invalid login credentials/i.test(mensaje)) return "DNI o contraseña incorrectos.";
     if (/already registered|already exists|duplicate key.*dni/i.test(mensaje)) return "Ya existe una cuenta con ese DNI. Ingresá con tu contraseña.";
     if (/Password should be/i.test(mensaje)) return "La contraseña es demasiado corta.";
+    if (/invalid totp|invalid.*code|mfa.*(verif|expired)/i.test(mensaje)) return "El código no es correcto o ya venció. Probá con el que muestra ahora la app.";
+    if (/aal2/i.test(mensaje)) return "Para cambiarla, cerrá sesión y volvé a entrar con el código del celular.";
     if (/rate limit/i.test(mensaje)) return "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo.";
     if (/pagos_un_pago_por_mes/i.test(mensaje)) return "Ya informaste un pago para ese mes.";
     if (/Failed to fetch|NetworkError/i.test(mensaje)) return "No hay conexión. Revisá internet y probá de nuevo.";
@@ -686,8 +688,90 @@
     if (error) return mostrarError(formClaveInicial, /different from the old/i.test(error.message) ? "La contraseña nueva tiene que ser distinta de la provisoria." : traducirError(error));
     claveProvisoria = false;
     formClaveInicial.reset();
-    cargarPanel();
+    entrar();
   });
+
+  // ----- Directivos: segundo paso (código de una app del celular) -----
+  // La base exige el código para todo lo de directivos (función es_directivo en supabase/setup.sql).
+  const formCodigo = $('[data-form="paso-codigo"]');
+  const formActivar = $('[data-form="paso-activar"]');
+  let factorId = null;
+  let sinSegundoPaso = false; // eligió entrar solo como socio
+
+  const mostrarActivar = async factores => {
+    // Si quedó una activación a medias, se descarta y se empieza de nuevo.
+    for (const factor of factores.filter(f => f.status !== "verified")) await sb.auth.mfa.unenroll({ factorId: factor.id });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", issuer: "Club Roca", friendlyName: "Celular" });
+    factorId = data?.id || null;
+    const conQr = Boolean(data?.totp);
+    $(".socios-pasos", formActivar).hidden = !conQr;
+    $(".socios-submit", formActivar).disabled = !conQr;
+    if (conQr) {
+      $("[data-qr]").src = data.totp.qr_code;
+      $("[data-qr-clave]").textContent = data.totp.secret;
+      $("[data-qr-enlace]").href = data.totp.uri;
+    }
+    mostrarError(formActivar, error ? traducirError(error) : "");
+    mostrarVista("paso-activar");
+  };
+
+  // Decide qué se ve al entrar: código, cambio de contraseña, activar el código o el panel.
+  const entrar = async () => {
+    const usuario = usuarioActual;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const provisoria = claveProvisoria || session.user.user_metadata?.clave_temporal === true;
+    let faltaPaso = false;
+    let factores = [];
+    if (!sinSegundoPaso) {
+      const [{ data: directivo }, { data: nivel }] = await Promise.all([
+        sb.from("directivos").select("id").eq("id", usuario).maybeSingle(),
+        sb.auth.mfa.getAuthenticatorAssuranceLevel()
+      ]);
+      faltaPaso = Boolean(directivo) && nivel?.currentLevel !== "aal2";
+      if (faltaPaso) factores = ((await sb.auth.mfa.listFactors()).data?.all || []).filter(f => f.factor_type === "totp");
+    }
+    if (usuario !== usuarioActual) return; // cerró sesión mientras tanto
+    const activo = factores.find(f => f.status === "verified");
+    if (faltaPaso && activo) {
+      factorId = activo.id;
+      mostrarVista("paso-codigo");
+      formCodigo.codigo.focus();
+    } else if (provisoria) {
+      mostrarVista("clave-inicial");
+    } else if (faltaPaso) {
+      await mostrarActivar(factores);
+    } else {
+      await cargarPanel();
+    }
+  };
+
+  [formCodigo, formActivar].forEach(form => form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const code = form.codigo.value.replace(/\D/g, "");
+    if (code.length !== 6) return mostrarError(form, "Escribí los 6 números que muestra la app.");
+    mostrarError(form, "");
+    ocupado(form, true, "Comprobando…");
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+    ocupado(form, false);
+    form.reset();
+    if (error) return mostrarError(form, traducirError(error));
+    limpiarPaso();
+    entrar();
+  }));
+  const limpiarPaso = () => {
+    factorId = null;
+    [formCodigo, formActivar].forEach(form => { form.reset(); mostrarError(form, ""); });
+    // La clave del código no queda escrita en la página.
+    $("[data-qr]").removeAttribute("src");
+    $("[data-qr-clave]").textContent = "";
+    $("[data-qr-enlace]").removeAttribute("href");
+  };
+  $$("[data-sin-paso]").forEach(boton => boton.addEventListener("click", () => {
+    sinSegundoPaso = true;
+    limpiarPaso();
+    entrar();
+  }));
 
   // Lo que usa el panel de directivos (socios-directivos.js).
   // Botón con un ojo en cada campo de contraseña: abierto si se ve, cerrado si está oculta.
@@ -729,13 +813,13 @@
     usuarioActual = usuario;
     // Fuera del callback: Supabase recomienda no llamar a la base dentro de onAuthStateChange.
     setTimeout(() => {
-      if (usuario && (claveProvisoria || session.user.user_metadata?.clave_temporal === true)) {
+      if (usuario) {
         formIngresar.reset();
-        mostrarVista("clave-inicial");
-      } else if (usuario) {
-        cargarPanel();
+        entrar();
       } else {
         claveProvisoria = false;
+        sinSegundoPaso = false;
+        limpiarPaso();
         formClaveInicial.reset();
         mostrarError(formClaveInicial, "");
         socio = null;

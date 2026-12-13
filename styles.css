@@ -590,6 +590,8 @@ h2 .texto-azul { color: var(--blue); }
 .directivos-rechazar:hover { background: #f6d3d1; }
 .directivos-aprobar:disabled { opacity: .6; }
 .directivos-input-corto { width: 130px; padding: 8px 10px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 13px var(--font-body); }
+.directivos-actividad { margin-top: 14px; }
+.directivos-actividad span { overflow-wrap: anywhere; }
 .directivos-vacio { padding: 12px; color: var(--muted); font-size: 13px; }
 .directivos-busqueda { display: flex; gap: 10px; margin-bottom: 14px; }
 .directivos-busqueda input { flex: 1; max-width: 420px; padding: 12px 13px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 15px var(--font-body); }

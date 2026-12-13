@@ -82,6 +82,7 @@
     tab.addEventListener("click", () => {
       elegirTab(tab.dataset.dtab);
       if (tab.dataset.dtab === "revisar") cargarRevisar();
+      if (tab.dataset.dtab === "actividad") cargarActividad();
     });
     tab.addEventListener("keydown", event => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -115,7 +116,7 @@
   };
 
   const itemAlta = s => {
-    const numero = el("input", { class: "directivos-input-corto", placeholder: "N.º de carnet", "aria-label": `Número de carnet de ${nombreDe(s)}`, value: s.numero_carnet || "" });
+    const numero = el("input", { class: "directivos-input-corto", placeholder: "N.º de carnet", "aria-label": `Número de carnet de ${nombreDe(s)}`, value: s.numero_carnet || "", maxlength: 20 });
     const categoria = categoriaDe(s.fecha_nacimiento);
     return el("li", { class: "directivos-item" },
       fotoMiniatura(s),
@@ -182,6 +183,26 @@
       el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, "rechazado", cargarRevisar) }, "Rechazar")
     )
   );
+
+  // ---------- Actividad: qué hizo cada directivo y cuándo (lo anota la base) ----------
+  const cargarActividad = async () => {
+    const lista = $("[data-actividad]");
+    const { data, error } = await sb.from("actividad").select("id, creado_at, autor, accion, socio, detalle")
+      .order("creado_at", { ascending: false }).order("id", { ascending: false }).limit(100);
+    if (error) {
+      console.error(error);
+      lista.replaceChildren(vacio("No se pudo cargar la actividad. Si es la primera vez, falta ejecutar supabase/setup.sql en Supabase."));
+      return;
+    }
+    const fecha = valor => new Date(valor).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+    lista.replaceChildren(...(data.length ? data.map(a => el("li", { class: "directivos-item" },
+      el("div", { class: "directivos-item-datos" },
+        el("strong", {}, `${a.accion}${a.socio ? `: ${a.socio}` : ""}`),
+        a.detalle && el("span", {}, a.detalle),
+        el("span", {}, `${fecha(a.creado_at)} · ${a.autor}`)
+      )
+    )) : [vacio("Todavía no hay actividad anotada.")]));
+  };
 
   // ---------- Buscar y editar socio ----------
   const formBuscar = $('[data-form="buscar"]');
@@ -254,13 +275,13 @@
 
     const form = el("form", { class: "socios-form", novalidate: true },
       el("div", { class: "socios-form-grid" },
-        el("label", {}, "Nombre", el("input", { name: "nombre", value: s.nombre, required: true })),
-        el("label", {}, "Apellido", el("input", { name: "apellido", value: s.apellido, required: true })),
+        el("label", {}, "Nombre", el("input", { name: "nombre", value: s.nombre, maxlength: 60, required: true })),
+        el("label", {}, "Apellido", el("input", { name: "apellido", value: s.apellido, maxlength: 60, required: true })),
         el("label", {}, "Fecha de nacimiento", el("input", { name: "fecha_nacimiento", type: "date", value: s.fecha_nacimiento, required: true })),
-        el("label", {}, "Teléfono", el("input", { name: "telefono", type: "tel", value: s.telefono || "" })),
+        el("label", {}, "Teléfono", el("input", { name: "telefono", type: "tel", value: s.telefono || "", maxlength: 30 })),
         el("label", {}, "Estado", el("select", { name: "estado" }, opciones(ESTADOS, s.estado))),
-        el("label", {}, "N.º de carnet", el("input", { name: "numero_carnet", value: s.numero_carnet || "", placeholder: "Ej. 962/3" })),
-        el("label", {}, "Aviso para el socio", el("input", { name: "observacion", value: s.observacion || "", placeholder: "Opcional (se muestra si está rechazado)" })),
+        el("label", {}, "N.º de carnet", el("input", { name: "numero_carnet", value: s.numero_carnet || "", maxlength: 20, placeholder: "Ej. 962/3" })),
+        el("label", {}, "Aviso para el socio", el("input", { name: "observacion", value: s.observacion || "", maxlength: 300, placeholder: "Opcional (se muestra si está rechazado)" })),
         casillasDisciplinas(disciplinasDe(s))
       ),
       el("label", { class: "socios-archivo" }, "Cambiar foto", el("input", { name: "foto", type: "file", accept: "image/*" })),
@@ -511,6 +532,7 @@
     } else {
       ficha.hidden = true;
       resultados.replaceChildren();
+      $("[data-actividad]").replaceChildren();
     }
   });
 })();

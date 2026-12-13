@@ -159,6 +159,60 @@ update auth.users
    set email = replace(email, '@socios.clubroca.ar', '@socios.club-roca.com.ar')
  where email like '%@socios.clubroca.ar';
 
+-- La cuenta es siempre DNI@socios.club-roca.com.ar: no se puede cambiar por otro correo.
+create or replace function public.cuidar_correo()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.socios s
+                  where s.id = new.id and new.email = s.dni || '@socios.club-roca.com.ar') then
+    raise exception 'El correo de la cuenta no se puede cambiar';
+  end if;
+  return new;
+end
+$$;
+drop trigger if exists al_cambiar_correo on auth.users;
+create trigger al_cambiar_correo
+  before update of email on auth.users
+  for each row when (new.email is distinct from old.email)
+  execute function public.cuidar_correo();
+
+-- Controles de los datos de la ficha (los hace la base, aunque alguien se saltee la página).
+-- Al editar solo se revisa lo que cambia, así una ficha vieja no traba otros cambios.
+create or replace function public.validar_socio()
+returns trigger language plpgsql set search_path = '' as $$
+declare
+  nuevo boolean := tg_op = 'INSERT';
+begin
+  if (nuevo or new.nombre is distinct from old.nombre)
+     and (coalesce(trim(new.nombre), '') = '' or length(new.nombre) > 60) then
+    raise exception 'El nombre tiene que tener entre 1 y 60 letras';
+  end if;
+  if (nuevo or new.apellido is distinct from old.apellido)
+     and (coalesce(trim(new.apellido), '') = '' or length(new.apellido) > 60) then
+    raise exception 'El apellido tiene que tener entre 1 y 60 letras';
+  end if;
+  if (nuevo or new.fecha_nacimiento is distinct from old.fecha_nacimiento)
+     and (new.fecha_nacimiento is null or new.fecha_nacimiento > current_date
+          or new.fecha_nacimiento < current_date - interval '120 years') then
+    raise exception 'La fecha de nacimiento no es válida';
+  end if;
+  if (nuevo or new.telefono is distinct from old.telefono) and length(new.telefono) > 30 then
+    raise exception 'El teléfono es demasiado largo (máximo 30)';
+  end if;
+  if (nuevo or new.numero_carnet is distinct from old.numero_carnet) and length(new.numero_carnet) > 20 then
+    raise exception 'El número de carnet es demasiado largo (máximo 20)';
+  end if;
+  if (nuevo or new.observacion is distinct from old.observacion) and length(new.observacion) > 300 then
+    raise exception 'El aviso es demasiado largo (máximo 300 letras)';
+  end if;
+  return new;
+end
+$$;
+drop trigger if exists antes_de_guardar_socio on public.socios;
+create trigger antes_de_guardar_socio
+  before insert or update on public.socios
+  for each row execute function public.validar_socio();
+
 -- El socio pide el alta con su foto (ya subida a su carpeta) y, si juega, sus disciplinas.
 drop function if exists public.solicitar_alta(text);
 drop function if exists public.solicitar_alta(text, text);
@@ -166,6 +220,9 @@ create or replace function public.solicitar_alta(foto text, disciplinas text[] d
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if foto is null or split_part(foto, '/', 1) <> auth.uid()::text then
+    raise exception 'Foto inválida';
+  end if;
+  if not exists (select 1 from storage.objects o where o.bucket_id = 'fotos-socios' and o.name = foto) then
     raise exception 'Foto inválida';
   end if;
   update public.socios
@@ -253,6 +310,14 @@ begin
   if new.comprobante_path is null or split_part(new.comprobante_path, '/', 1) <> s.id::text then
     raise exception 'Comprobante inválido';
   end if;
+  if not exists (select 1 from storage.objects o where o.bucket_id = 'comprobantes' and o.name = new.comprobante_path) then
+    raise exception 'Comprobante inválido';
+  end if;
+  -- Se puede pagar hasta un año atrás o un año adelantado.
+  if to_date(new.periodo, 'YYYY-MM') not between current_date - interval '13 months' and current_date + interval '12 months' then
+    raise exception 'El mes tiene que ser de este año o cercano';
+  end if;
+  new.creado_at := now();
   return new;
 end
 $$;
@@ -347,7 +412,31 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values
   ('fotos-socios', 'fotos-socios', false, 5242880, array['image/jpeg', 'image/png', 'image/webp']),
   ('comprobantes', 'comprobantes', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
-on conflict (id) do nothing;
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- Las funciones de este archivo tienen que poder ver todos los archivos. En Supabase siempre es
+-- así; si no lo fuera, se corta acá sin cambiar nada (si no, nadie podría pedir el alta ni pagar).
+do $$
+begin
+  if not (select rolbypassrls or rolsuper from pg_roles where rolname = current_user) then
+    raise exception 'Ejecutá este archivo desde el SQL Editor con el rol postgres';
+  end if;
+end
+$$;
+
+-- Límite: cada socio puede subir hasta 10 archivos de cada tipo cada 30 días.
+create or replace function public.puede_subir(bucket text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select count(*) < 10 from storage.objects o
+   where o.bucket_id = bucket
+     and (storage.foldername(o.name))[1] = auth.uid()::text
+     and o.created_at > now() - interval '30 days'
+$$;
+revoke execute on function public.puede_subir(text) from public, anon;
+grant execute on function public.puede_subir(text) to authenticated;
 
 -- Cada socio sube y ve solo los archivos de su carpeta (su id).
 drop policy if exists "socios suben sus archivos" on storage.objects;
@@ -356,6 +445,7 @@ create policy "socios suben sus archivos" on storage.objects
   with check (
     bucket_id in ('fotos-socios', 'comprobantes')
     and (storage.foldername(name))[1] = (select auth.uid()::text)
+    and public.puede_subir(bucket_id)
   );
 drop policy if exists "directivos ven archivos" on storage.objects;
 create policy "directivos ven archivos" on storage.objects
@@ -376,6 +466,131 @@ create policy "socios ven sus archivos" on storage.objects
     bucket_id in ('fotos-socios', 'comprobantes')
     and (storage.foldername(name))[1] = (select auth.uid()::text)
   );
+
+-- ---------- Registro de actividad ----------
+-- Anota qué hizo cada directivo (o alguien desde el panel de Supabase) y cuándo.
+-- Lo escribe la base sola. Desde la página los directivos lo ven, pero nadie lo puede cambiar ni borrar.
+create table if not exists public.actividad (
+  id bigint generated always as identity primary key,
+  creado_at timestamptz not null default now(),
+  autor_id uuid,          -- vacío = desde el panel de Supabase
+  autor text not null,
+  accion text not null,
+  socio_id uuid,
+  socio text,             -- nombre y DNI: quedan aunque después se elimine al socio
+  detalle text
+);
+create index if not exists actividad_por_fecha on public.actividad (creado_at desc);
+alter table public.actividad enable row level security;
+revoke all on public.actividad from anon, authenticated;
+grant select on public.actividad to authenticated;
+drop policy if exists "directivos ven actividad" on public.actividad;
+create policy "directivos ven actividad" on public.actividad
+  for select to authenticated using ((select public.es_directivo()));
+
+create or replace function public.anotar(accion text, s public.socios, detalle text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  quien text;
+begin
+  select initcap(a.apellido || ' ' || a.nombre) into quien from public.socios a where a.id = auth.uid();
+  insert into public.actividad (autor_id, autor, accion, socio_id, socio, detalle)
+  values (auth.uid(), case when auth.uid() is null then 'Panel de Supabase' else coalesce(quien, 'Directivo') end,
+          anotar.accion, s.id, initcap(s.apellido || ' ' || s.nombre) || ' (DNI ' || s.dni || ')', anotar.detalle);
+end
+$$;
+revoke execute on function public.anotar(text, public.socios, text) from public, anon, authenticated;
+
+create or replace function public.anotar_socio()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  cambios text;
+begin
+  -- Lo que hace el propio socio (crear la cuenta, pedir el alta) no se anota.
+  if auth.uid() is not null and not public.es_directivo() then
+    return null;
+  end if;
+  if tg_op = 'DELETE' then
+    perform public.anotar('Eliminó al socio', old, null);
+    return null;
+  end if;
+  select string_agg(case when n.key = 'foto_path' then 'foto nueva'
+                         else format('%s: %s → %s', replace(n.key, '_', ' '),
+                                     coalesce(nullif(v.value #>> '{}', ''), 'vacío'), coalesce(nullif(n.value #>> '{}', ''), 'vacío')) end,
+                    ' · ' order by n.key)
+    into cambios
+    from jsonb_each(to_jsonb(new)) n
+    join jsonb_each(to_jsonb(old)) v on v.key = n.key
+   where n.value is distinct from v.value and n.key not in ('solicitado_at', 'disciplina');
+  if cambios is null then
+    return null;
+  end if;
+  perform public.anotar(case
+      when new.estado is not distinct from old.estado then 'Editó la ficha'
+      when new.estado = 'activo' then 'Aprobó el alta'
+      when new.estado = 'rechazado' then 'Rechazó el alta'
+      else 'Cambió el estado' end, new, cambios);
+  return null;
+end
+$$;
+drop trigger if exists anotar_cambios_socio on public.socios;
+create trigger anotar_cambios_socio
+  after update or delete on public.socios
+  for each row execute function public.anotar_socio();
+
+create or replace function public.anotar_pago()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  s public.socios;
+  p public.pagos;
+begin
+  if auth.uid() is not null and not public.es_directivo() then
+    return null;
+  end if;
+  if tg_op = 'DELETE' then p := old; else p := new; end if;
+  select * into s from public.socios where id = p.socio_id;
+  if s.id is null then
+    return null;   -- se está eliminando al socio: ya queda anotado
+  end if;
+  if tg_op = 'UPDATE' and new.estado is not distinct from old.estado and new.monto is not distinct from old.monto then
+    return null;
+  end if;
+  perform public.anotar(case
+      when tg_op = 'INSERT' then 'Registró un pago'
+      when tg_op = 'DELETE' then 'Eliminó un pago'
+      when new.estado is not distinct from old.estado then 'Cambió un pago'
+      when new.estado = 'aprobado' then 'Aprobó un pago'
+      when new.estado = 'rechazado' then 'Rechazó un pago'
+      else 'Cambió un pago' end, s,
+    format('%s · $%s · %s', p.periodo, p.monto, replace(p.estado, '_', ' ')));
+  return null;
+end
+$$;
+drop trigger if exists anotar_cambios_pago on public.pagos;
+create trigger anotar_cambios_pago
+  after insert or update or delete on public.pagos
+  for each row execute function public.anotar_pago();
+
+create or replace function public.anotar_directivo()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  s public.socios;
+begin
+  if tg_op = 'DELETE' then
+    select * into s from public.socios where id = old.id;
+  else
+    select * into s from public.socios where id = new.id;
+  end if;
+  if s.id is not null then
+    perform public.anotar(case when tg_op = 'DELETE' then 'Quitó a un directivo' else 'Nombró a un directivo' end, s, null);
+  end if;
+  return null;
+end
+$$;
+drop trigger if exists anotar_cambios_directivo on public.directivos;
+create trigger anotar_cambios_directivo
+  after insert or delete on public.directivos
+  for each row execute function public.anotar_directivo();
 
 -- ---------- Permisos para la página ----------
 -- Explícitos, así funciona aunque el proyecto no exponga las tablas nuevas

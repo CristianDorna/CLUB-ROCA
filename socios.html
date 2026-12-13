@@ -129,11 +129,11 @@
         <form class="socios-form" id="panel-registro" role="tabpanel" aria-labelledby="tab-registro" data-form="registro" novalidate hidden>
           <p class="socios-ayuda">Si asociás a un menor, creá la cuenta con los datos y el DNI del chico o la chica.</p>
           <div class="socios-form-grid">
-            <label>Nombre<input name="nombre" autocomplete="given-name" required></label>
-            <label>Apellido<input name="apellido" autocomplete="family-name" required></label>
+            <label>Nombre<input name="nombre" autocomplete="given-name" maxlength="60" required></label>
+            <label>Apellido<input name="apellido" autocomplete="family-name" maxlength="60" required></label>
             <label>DNI<input name="dni" inputmode="numeric" autocomplete="username" placeholder="Sin puntos" required></label>
             <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" required></label>
-            <label>Teléfono<input name="telefono" type="tel" autocomplete="tel" placeholder="Opcional"></label>
+            <label>Teléfono<input name="telefono" type="tel" autocomplete="tel" maxlength="30" placeholder="Opcional"></label>
             <div class="socios-categoria-previa" data-categoria-previa aria-live="polite"></div>
             <label>Contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
             <label>Repetir contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -187,6 +187,7 @@
             <button type="button" role="tab" id="dtab-revisar" aria-controls="dpanel-revisar" aria-selected="true" data-dtab="revisar">Para revisar <span class="directivos-contador" data-contador></span></button>
             <button type="button" role="tab" id="dtab-buscar" aria-controls="dpanel-buscar" aria-selected="false" data-dtab="buscar" tabindex="-1">Buscar socio</button>
             <button type="button" role="tab" id="dtab-cargar" aria-controls="dpanel-cargar" aria-selected="false" data-dtab="cargar" tabindex="-1">Cargar socio</button>
+            <button type="button" role="tab" id="dtab-actividad" aria-controls="dpanel-actividad" aria-selected="false" data-dtab="actividad" tabindex="-1">Actividad</button>
           </div>
 
           <div id="dpanel-revisar" role="tabpanel" aria-labelledby="dtab-revisar" data-dpanel="revisar">
@@ -210,12 +211,12 @@
             <p class="socios-ayuda">Para socios que no tienen cuenta. Queda dado de alta y aprobado. Pasale el DNI y la contraseña inicial: con eso entra y la página le pide elegir una propia.</p>
             <form class="socios-form" data-form="cargar" novalidate>
               <div class="socios-form-grid">
-                <label>Nombre<input name="nombre" required></label>
-                <label>Apellido<input name="apellido" required></label>
+                <label>Nombre<input name="nombre" maxlength="60" required></label>
+                <label>Apellido<input name="apellido" maxlength="60" required></label>
                 <label>DNI<input name="dni" inputmode="numeric" placeholder="Sin puntos" required></label>
                 <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" required></label>
-                <label>Teléfono<input name="telefono" type="tel" placeholder="Opcional"></label>
-                <label>N.º de carnet<input name="numero_carnet" placeholder="Ej. 962/3 (opcional)"></label>
+                <label>Teléfono<input name="telefono" type="tel" maxlength="30" placeholder="Opcional"></label>
+                <label>N.º de carnet<input name="numero_carnet" maxlength="20" placeholder="Ej. 962/3 (opcional)"></label>
                 <fieldset class="socios-disciplina">
                   <legend>Juega en (vacío = solo socio)</legend>
                   <div class="socios-disciplinas">
@@ -239,6 +240,11 @@
               <p class="socios-ok" role="status" data-cargar-ok hidden></p>
               <button class="socios-submit" type="submit">Cargar socio</button>
             </form>
+          </div>
+
+          <div id="dpanel-actividad" role="tabpanel" aria-labelledby="dtab-actividad" data-dpanel="actividad" hidden>
+            <p class="socios-ayuda">Los últimos 100 cambios hechos por los directivos. Se anotan solos y nadie los puede borrar desde la página.</p>
+            <ul class="directivos-lista directivos-actividad" data-actividad></ul>
           </div>
         </section>
 

@@ -97,7 +97,8 @@
     if (/Failed to fetch|NetworkError/i.test(mensaje)) return "No hay conexión. Revisá internet y probá de nuevo.";
     if (/Database error saving new user/i.test(mensaje)) return "No pudimos crear la cuenta. Revisá los datos o consultá en la secretaría del club.";
     // Mensajes propios de supabase/setup.sql, ya escritos para el socio.
-    if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada|Solo los directivos|No hay ningún socio|El mes tiene que ser|No existe ese socio|No podés eliminar|No se puede eliminar)/.test(mensaje)) return `${mensaje}.`;
+    if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada|Solo los directivos|No hay ningún socio|El mes tiene que ser|No existe ese socio|No podés eliminar|No se puede eliminar|El nombre tiene|El apellido tiene|La fecha de nacimiento|El teléfono es|El número de carnet|El aviso es)/.test(mensaje)) return `${mensaje}.`;
+    if (/row-level security/i.test(mensaje)) return "No se pudo subir el archivo. Se pueden subir hasta 10 por mes: si ya llegaste, consultá en la secretaría.";
     console.error(error);
     // El detalle técnico ayuda a saber qué pasó (y a contárselo a quien arregla la página).
     const detalle = [error?.code, mensaje].filter(Boolean).join(" ");

@@ -128,7 +128,7 @@ grant update (nombre, apellido, fecha_nacimiento, telefono, foto_path, estado, o
 create or replace function public.crear_socio()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if split_part(new.email, '@', 1) is distinct from new.raw_user_meta_data->>'dni' then
+  if new.email is distinct from (new.raw_user_meta_data->>'dni') || '@socios.club-roca.com.ar' then
     raise exception 'El DNI no coincide con la cuenta';
   end if;
   insert into public.socios (id, dni, nombre, apellido, fecha_nacimiento, telefono)
@@ -148,6 +148,16 @@ drop trigger if exists al_crear_usuario on auth.users;
 create trigger al_crear_usuario
   after insert on auth.users
   for each row execute function public.crear_socio();
+
+-- Las primeras cuentas usaban @socios.clubroca.ar, un dominio que no es del club: se pasan
+-- al dominio propio. El DNI y la contraseña para entrar no cambian.
+update auth.identities
+   set identity_data = jsonb_set(identity_data, '{email}',
+         to_jsonb(replace(identity_data->>'email', '@socios.clubroca.ar', '@socios.club-roca.com.ar')))
+ where identity_data->>'email' like '%@socios.clubroca.ar';
+update auth.users
+   set email = replace(email, '@socios.clubroca.ar', '@socios.club-roca.com.ar')
+ where email like '%@socios.clubroca.ar';
 
 -- El socio pide el alta con su foto (ya subida a su carpeta) y, si juega, sus disciplinas.
 drop function if exists public.solicitar_alta(text);
@@ -427,7 +437,7 @@ revoke all on public.pagos_para_revisar from anon, authenticated;
 -- update auth.users
 --    set encrypted_password = extensions.crypt('PONER-UNA-AL-AZAR', extensions.gen_salt('bf')),
 --        raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"clave_temporal": true}'::jsonb
---  where email = '12345678@socios.clubroca.ar';
+--  where email = '12345678@socios.club-roca.com.ar';
 
 -- ---------- Al final: que la página vea enseguida los cambios de la base ----------
 notify pgrst, 'reload schema';

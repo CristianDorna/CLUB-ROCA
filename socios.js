@@ -19,7 +19,7 @@
     "arqueria": "Arquería",
     "taekwondo": "Taekwondo"
   };
-  const DOMINIO_CUENTAS = "socios.clubroca.ar"; // La cuenta usa el DNI como usuario: 12345678@socios.clubroca.ar
+  const DOMINIO_CUENTAS = "socios.club-roca.com.ar"; // La cuenta usa el DNI como usuario: 12345678@socios.club-roca.com.ar (mismo dominio que en supabase/setup.sql)
   const FOTO_LADO_MAX = 900;
 
   // Disciplinas de una ficha (lista). Lee también la columna vieja de una sola disciplina.

@@ -210,9 +210,8 @@ h2 .texto-azul { color: var(--blue); }
 
 .activities { padding-top: 8px; padding-bottom: 95px; }
 .program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
-.program-link { min-height: 135px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); background: var(--white); border: 1px solid #e8e8e5; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+.program-link { min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); background: var(--white); border: 1px solid #e8e8e5; text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .program-link:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(14, 26, 65, .1); }
-.program-link > span { color: var(--blue); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
 .program-link > strong { font: 600 19px var(--font-display); }
 .program-link > small { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
 .program-link b { color: var(--blue); }
@@ -413,7 +412,7 @@ h2 .texto-azul { color: var(--blue); }
   .facility-label h3 { font-size: 17px; }
   .activities { padding-bottom: 68px; }
   .program-grid { gap: 8px; margin-bottom: 22px; }
-  .program-link { min-height: 120px; gap: 10px; padding: 12px; }
+  .program-link { min-height: 88px; gap: 10px; padding: 12px; }
   .program-link > strong { font-size: 16px; }
   .program-link > small { font-size: 9px; }
   .schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

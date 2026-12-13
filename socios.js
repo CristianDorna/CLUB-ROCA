@@ -65,6 +65,12 @@
     return new Date(anio, mes - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
   };
   const limpiarDni = valor => valor.replace(/\D/g, "");
+  // Problema de una contraseña elegida (texto) o "" si está bien.
+  const problemaClave = (password, dni) => {
+    if (password.length < 8) return "La contraseña tiene que tener al menos 8 caracteres.";
+    if (dni && password.includes(dni)) return "La contraseña no puede tener el DNI: es fácil de adivinar.";
+    return "";
+  };
   const emailDeDni = dni => `${dni}@${DOMINIO_CUENTAS}`;
 
   const mostrarError = (form, mensaje) => {
@@ -153,6 +159,7 @@
     });
   });
 
+  let claveProvisoria = false; // entró con una contraseña que hay que cambiar
   const formIngresar = $('[data-form="ingresar"]');
   formIngresar.addEventListener("submit", async event => {
     event.preventDefault();
@@ -161,7 +168,11 @@
     if (!/^\d{7,8}$/.test(dni) || !password) return mostrarError(formIngresar, "Ingresá tu DNI (sin puntos) y tu contraseña.");
     mostrarError(formIngresar, "");
     ocupado(formIngresar, true, "Ingresando…");
+    // Las cuentas viejas tenían "roca" + DNI como contraseña inicial: también se les pide cambiarla.
+    const claveConDni = password.includes(dni);
+    claveProvisoria = claveConDni;
     const { error } = await sb.auth.signInWithPassword({ email: emailDeDni(dni), password });
+    if (!error && claveConDni) await sb.auth.updateUser({ data: { clave_temporal: true } }); // por si recarga la página
     ocupado(formIngresar, false);
     if (error) mostrarError(formIngresar, traducirError(error));
   });
@@ -199,7 +210,7 @@
     if (!datos.nombre || !datos.apellido) return mostrarError(formRegistro, "Completá nombre y apellido.");
     if (!/^\d{7,8}$/.test(datos.dni)) return mostrarError(formRegistro, "El DNI tiene que tener 7 u 8 números, sin puntos.");
     if (!datos.fecha_nacimiento || edadDe(datos.fecha_nacimiento) < 0 || edadDe(datos.fecha_nacimiento) > 120) return mostrarError(formRegistro, "Revisá la fecha de nacimiento.");
-    if (password.length < 8) return mostrarError(formRegistro, "La contraseña tiene que tener al menos 8 caracteres.");
+    if (problemaClave(password, datos.dni)) return mostrarError(formRegistro, problemaClave(password, datos.dni));
     if (password !== formRegistro.password2.value) return mostrarError(formRegistro, "Las contraseñas no coinciden.");
 
     mostrarError(formRegistro, "");
@@ -646,7 +657,7 @@
   formClave.addEventListener("submit", async event => {
     event.preventDefault();
     const password = formClave.password.value;
-    if (password.length < 8) return mostrarError(formClave, "La contraseña tiene que tener al menos 8 caracteres.");
+    if (problemaClave(password, socio?.dni)) return mostrarError(formClave, problemaClave(password, socio?.dni));
     if (password !== formClave.password2.value) return mostrarError(formClave, "Las contraseñas no coinciden.");
     mostrarError(formClave, "");
     ocupado(formClave, true, "Guardando…");
@@ -656,6 +667,25 @@
     formClave.reset();
     $("[data-clave-ok]").hidden = false;
     setTimeout(() => { $("[data-clave-ok]").hidden = true; formClave.closest("details").open = false; }, 2500);
+  });
+
+  // ----- Primer ingreso: la contraseña que dio el club se cambia antes de ver el panel -----
+  const formClaveInicial = $('[data-form="clave-inicial"]');
+  formClaveInicial.addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = formClaveInicial.password.value;
+    const { data } = await sb.auth.getSession();
+    const problema = problemaClave(password, data.session?.user?.email?.split("@")[0]);
+    if (problema) return mostrarError(formClaveInicial, problema);
+    if (password !== formClaveInicial.password2.value) return mostrarError(formClaveInicial, "Las contraseñas no coinciden.");
+    mostrarError(formClaveInicial, "");
+    ocupado(formClaveInicial, true, "Guardando…");
+    const { error } = await sb.auth.updateUser({ password, data: { clave_temporal: false } });
+    ocupado(formClaveInicial, false);
+    if (error) return mostrarError(formClaveInicial, /different from the old/i.test(error.message) ? "La contraseña nueva tiene que ser distinta de la provisoria." : traducirError(error));
+    claveProvisoria = false;
+    formClaveInicial.reset();
+    cargarPanel();
   });
 
   // Lo que usa el panel de directivos (socios-directivos.js).
@@ -683,12 +713,12 @@
 
   window.ClubRocaSocios = {
     sb, config, DISCIPLINAS, CUOTA_JUGADOR, disciplinasDe, listaDisciplinas, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
-    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets
+    limpiarDni, emailDeDni, problemaClave, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets
   };
 
-  $("[data-salir]").addEventListener("click", async () => {
+  $$("[data-salir]").forEach(boton => boton.addEventListener("click", async () => {
     await sb.auth.signOut();
-  });
+  }));
 
   // ---------- Sesión ----------
   let usuarioActual;
@@ -698,9 +728,15 @@
     usuarioActual = usuario;
     // Fuera del callback: Supabase recomienda no llamar a la base dentro de onAuthStateChange.
     setTimeout(() => {
-      if (usuario) {
+      if (usuario && (claveProvisoria || session.user.user_metadata?.clave_temporal === true)) {
+        formIngresar.reset();
+        mostrarVista("clave-inicial");
+      } else if (usuario) {
         cargarPanel();
       } else {
+        claveProvisoria = false;
+        formClaveInicial.reset();
+        mostrarError(formClaveInicial, "");
         socio = null;
         pagos = [];
         window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: false } }));

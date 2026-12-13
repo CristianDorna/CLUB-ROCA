@@ -422,9 +422,11 @@ order by (p.estado = 'en_revision') desc, p.creado_at desc;
 revoke all on public.pagos_para_revisar from anon, authenticated;
 
 -- ---------- Si un socio se olvida la contraseña ----------
--- Ejecutá esto cambiando el DNI y la contraseña nueva:
+-- Ejecutá esto cambiando el DNI y la contraseña provisoria (que no tenga el DNI).
+-- Al entrar, la página le pide elegir una propia:
 -- update auth.users
---    set encrypted_password = extensions.crypt('ContraseñaNueva123', extensions.gen_salt('bf'))
+--    set encrypted_password = extensions.crypt('PONER-UNA-AL-AZAR', extensions.gen_salt('bf')),
+--        raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"clave_temporal": true}'::jsonb
 --  where email = '12345678@socios.clubroca.ar';
 
 -- ---------- Al final: que la página vea enseguida los cambios de la base ----------

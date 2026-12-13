@@ -6,7 +6,7 @@
   const panel = document.querySelector("[data-directivos]");
   if (!C || !panel) return;
   const { sb, config, DISCIPLINAS, disciplinasDe, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
-    limpiarDni, emailDeDni, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets } = C;
+    limpiarDni, emailDeDni, problemaClave, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets } = C;
 
   const $ = (selector, root = panel) => root.querySelector(selector);
   const $$ = (selector, root = panel) => Array.from(root.querySelectorAll(selector));
@@ -431,11 +431,15 @@
   // ---------- Cargar socio nuevo ----------
   const formCargar = $('[data-form="cargar"]');
   const previa = $("[data-cargar-foto-previa]");
-  let claveTocada = false;
-  formCargar.password.addEventListener("input", () => { claveTocada = true; });
-  // Contraseña inicial sugerida: "roca" + DNI (el directivo la puede cambiar).
+  // Contraseña inicial al azar (el socio la cambia en su primer ingreso). Sin letras ni números
+  // que se confundan al escribirlos (0/o, 1/l/i). Ejemplo: "kf7m-x2pq-9hnd".
+  const claveAlAzar = () => {
+    const letras = "abcdefghjkmnpqrstuvwxyz23456789";
+    const azar = crypto.getRandomValues(new Uint32Array(12));
+    return Array.from(azar, n => letras[n % letras.length]).join("").replace(/(.{4})(?=.)/g, "$1-");
+  };
   formCargar.dni.addEventListener("input", () => {
-    if (!claveTocada) formCargar.password.value = limpiarDni(formCargar.dni.value) ? `roca${limpiarDni(formCargar.dni.value)}` : "";
+    if (!formCargar.password.value) formCargar.password.value = claveAlAzar();
   });
   formCargar.foto.addEventListener("change", () => {
     const archivo = formCargar.foto.files[0];
@@ -465,11 +469,11 @@
     if (!datos.nombre || !datos.apellido) return mostrarError(formCargar, "Completá nombre y apellido.");
     if (!/^\d{7,8}$/.test(datos.dni)) return mostrarError(formCargar, "El DNI tiene que tener 7 u 8 números, sin puntos.");
     if (!datos.fecha_nacimiento || edadDe(datos.fecha_nacimiento) < 0 || edadDe(datos.fecha_nacimiento) > 120) return mostrarError(formCargar, "Revisá la fecha de nacimiento.");
-    if (password.length < 8) return mostrarError(formCargar, "La contraseña inicial tiene que tener al menos 8 caracteres.");
+    if (problemaClave(password, datos.dni)) return mostrarError(formCargar, problemaClave(password, datos.dni));
     mostrarError(formCargar, "");
     ocupado(formCargar, true, "Cargando…");
     try {
-      const { data, error } = await clienteAltas().auth.signUp({ email: emailDeDni(datos.dni), password, options: { data: datos } });
+      const { data, error } = await clienteAltas().auth.signUp({ email: emailDeDni(datos.dni), password, options: { data: { ...datos, clave_temporal: true } } });
       if (error) {
         if (/already registered|already exists/i.test(error.message)) throw new Error("Ya existe una cuenta con ese DNI. Buscalo en «Buscar socio».");
         throw error;
@@ -485,11 +489,10 @@
       if (errorAlta) throw errorAlta;
       const problemaFoto = await guardarFoto(id, formCargar.foto.files[0]);
 
-      ok.textContent = `Listo: ${tipoTitulo(`${datos.nombre} ${datos.apellido}`)} quedó cargado y activo. Entra con DNI ${datos.dni} y contraseña ${password}.`
+      ok.textContent = `Listo: ${tipoTitulo(`${datos.nombre} ${datos.apellido}`)} quedó cargado y activo. Entra con DNI ${datos.dni} y contraseña ${password} (anotala: no se vuelve a mostrar).`
         + (problemaFoto ? ` La foto no se pudo subir (${problemaFoto}): cargala después desde su ficha.` : "");
       ok.hidden = false;
       formCargar.reset();
-      claveTocada = false;
       previa.hidden = true;
       $("[data-cargar-foto-vacio]").hidden = false;
     } catch (error) {

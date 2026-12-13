@@ -31,9 +31,10 @@ img { display: block; max-width: 100%; }
 }
 .brand { display: inline-flex; gap: 12px; align-items: center; color: var(--navy); text-decoration: none; }
 .brand img { width: 66px; height: 66px; object-fit: contain; }
-/* El nombre va en blanco sobre la franja azul y el subtítulo en azul dentro de la blanca. */
-.site-header .brand span { display: grid; grid-template-rows: 17px 10px 17px; gap: 8px; align-items: center; }
-.site-header .brand strong { color: var(--white); }
+/* Un renglón centrado en cada franja: las filas miden lo mismo que las franjas del encabezado. */
+.site-header .brand span { display: grid; grid-template-rows: 36fr 28fr 36fr; gap: 0; place-items: center; height: 82px; margin: -10px 0; }
+.site-header .brand small { margin-right: -.12em; line-height: 1; }
+.site-header .brand strong, .site-header .brand small + small { color: var(--white); }
 .site-header .brand img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 .site-header .socios-button, .site-header .install-app-button, .site-header .page-menu-toggle { box-shadow: 0 0 0 2px var(--white); }
 .brand strong { font: 800 17px/1 var(--font-display); letter-spacing: .06em; }
@@ -174,8 +175,9 @@ img { display: block; max-width: 100%; }
 .facility-card img { width: 100%; height: 100%; min-height: 250px; position: absolute; inset: 0; object-fit: cover; transition: transform .45s ease; }
 .facility-card:hover img { transform: scale(1.04); }
 .facility-card::after { position: absolute; inset: 35% 0 0; content: ""; background: linear-gradient(transparent, rgba(9, 16, 36, .86)); }
+h2 .texto-rojo { color: var(--red); }
+h2 .texto-azul { color: var(--blue); }
 .facility-label { position: absolute; z-index: 1; right: 20px; bottom: 19px; left: 20px; color: white; }
-.facility-label span { font-size: 9px; font-weight: 700; letter-spacing: .14em; }
 .facility-label h3 { margin: 7px 0 0; font: 600 22px var(--font-display); }
 .facility-album { display: none; }
 .album-open { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
@@ -347,6 +349,7 @@ img { display: block; max-width: 100%; }
   .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }
   .page-menu-list { position: fixed; top: 72px; right: 5%; left: 5%; min-width: 0; }
   .brand img { width: 52px; height: 52px; }
+  .site-header .brand span { height: 72px; }
   .brand strong { font-size: 15px; }
   .brand small { font-size: 7px; }
   .install-app-button { padding: 10px 11px; font-size: 10px; }
@@ -408,7 +411,6 @@ img { display: block; max-width: 100%; }
   .album-thumbs { justify-content: flex-start; }
   .facility-label { right: 12px; bottom: 12px; left: 12px; }
   .facility-label h3 { font-size: 17px; }
-  .facility-label span { font-size: 8px; }
   .activities { padding-bottom: 68px; }
   .program-grid { gap: 8px; margin-bottom: 22px; }
   .program-link { min-height: 120px; gap: 10px; padding: 12px; }

@@ -140,12 +140,13 @@ img { display: block; max-width: 100%; }
 .hojas-activas .hoja::after { position: absolute; z-index: 5; inset: 0; content: ""; border-radius: inherit; background: #0a1330; opacity: var(--hoja-sombra, 0); pointer-events: none; }
 
 /* Solapitas con el nombre de cada sección, siempre a la vista debajo del encabezado. */
+/* Fondo: degradé azul, blanco y rojo, de izquierda a derecha. */
 .con-solapas { scroll-padding-top: var(--alto-encabezado, 120px); }
-.solapas { position: sticky; top: var(--alto-barra, 82px); z-index: 19; display: flex; justify-content: center; gap: 4px; padding: 7px 5% 0; overflow-x: auto; background: #0a1330; scrollbar-width: none; }
+.solapas { position: sticky; top: var(--alto-barra, 82px); z-index: 19; display: flex; justify-content: center; gap: 4px; padding: 7px 5% 0; overflow-x: auto; background: linear-gradient(90deg, var(--navy), var(--white) 50%, var(--red)); scrollbar-width: none; }
 .solapas::-webkit-scrollbar { display: none; }
-.solapas a { position: relative; flex: 0 0 auto; padding: 8px 18px 9px; overflow: hidden; border-radius: 9px 9px 0 0; color: #cdd3ea; background: rgba(255, 255, 255, .09); font-size: 12px; font-weight: 600; text-decoration: none; transition: color .3s, background .3s; }
-.solapas a:hover { color: var(--white); background: rgba(255, 255, 255, .2); }
-.solapas a[aria-current] { color: var(--navy); background: var(--paper); }
+.solapas a { position: relative; flex: 0 0 auto; padding: 8px 18px 9px; overflow: hidden; border-radius: 9px 9px 0 0; color: var(--white); background: var(--navy); font-size: 12px; font-weight: 600; text-decoration: none; transition: color .3s, background .3s; }
+.solapas a:hover { background: var(--blue); }
+.solapas a[aria-current] { color: var(--white); background: var(--red); }
 .solapas a:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; }
 /* Línea roja que se llena mientras la próxima hoja está por aparecer. */
 .solapas a::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; content: ""; background: var(--red); transform: scaleX(var(--carga, 0)); transform-origin: left; }

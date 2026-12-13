@@ -84,7 +84,7 @@ img { display: block; max-width: 100%; }
 .hero-mark span { font: 600 8px var(--font-body); letter-spacing: .19em; }
 
 /* Portada con video de fondo */
-.hero-con-video { min-height: max(610px, calc(100svh - 82px)); }
+.hero-con-video { min-height: max(610px, calc(100svh - var(--alto-encabezado, 82px))); }
 .hero-video { object-fit: cover; object-position: center; }
 /* Degradé con los colores del club: azul arriba y detrás del texto, rojo abajo. */
 .hero-con-video .hero-shade { background: linear-gradient(180deg, rgba(16, 31, 77, .82) 0%, rgba(16, 31, 77, .68) 45%, rgba(38, 61, 186, .6) 68%, rgba(223, 48, 43, .78) 100%); }
@@ -128,6 +128,28 @@ img { display: block; max-width: 100%; }
   .hero-en-viaje .hero-vagon { animation: none; opacity: 0; }
 }
 
+/* Hojas: al bajar, cada sección se queda quieta y la siguiente se superpone con suavidad.
+   La posición (--hoja-tope) y la sombra (--hoja-sombra) las calcula app.js. */
+.hojas-activas .hoja { position: sticky; top: var(--hoja-tope, 0); display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh - var(--alto-encabezado, 82px)); background: var(--paper); }
+.hojas-activas .hoja ~ .hoja { margin-top: var(--hoja-espera, 0); }
+.hojas-activas .hoja > * { flex: 0 0 auto; }
+.hojas-activas .hoja > .hero, .hojas-activas .hoja > .pool, .hojas-activas .hoja > .contact { flex-grow: 1; }
+.hojas-activas .hoja + .hoja, .hojas-activas dialog + .hoja { border-radius: 22px 22px 0 0; box-shadow: 0 -12px 38px rgba(14, 26, 65, .2); }
+.hojas-activas .pool { border-radius: inherit; }
+.hoja [tabindex="-1"]:focus { outline: none; }
+.hojas-activas .hoja::after { position: absolute; z-index: 5; inset: 0; content: ""; border-radius: inherit; background: #0a1330; opacity: var(--hoja-sombra, 0); pointer-events: none; }
+
+/* Solapitas con el nombre de cada sección, siempre a la vista debajo del encabezado. */
+.con-solapas { scroll-padding-top: var(--alto-encabezado, 120px); }
+.solapas { position: sticky; top: var(--alto-barra, 82px); z-index: 19; display: flex; justify-content: center; gap: 4px; padding: 7px 5% 0; overflow-x: auto; background: #0a1330; scrollbar-width: none; }
+.solapas::-webkit-scrollbar { display: none; }
+.solapas a { position: relative; flex: 0 0 auto; padding: 8px 18px 9px; overflow: hidden; border-radius: 9px 9px 0 0; color: #cdd3ea; background: rgba(255, 255, 255, .09); font-size: 12px; font-weight: 600; text-decoration: none; transition: color .3s, background .3s; }
+.solapas a:hover { color: var(--white); background: rgba(255, 255, 255, .2); }
+.solapas a[aria-current] { color: var(--navy); background: var(--paper); }
+.solapas a:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; }
+/* Línea roja que se llena mientras la próxima hoja está por aparecer. */
+.solapas a::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; content: ""; background: var(--red); transform: scaleX(var(--carga, 0)); transform-origin: left; }
+
 /* Nuestra historia */
 .historia { padding-top: 96px; padding-bottom: 40px; }
 .historia-encabezado h2 { margin: 17px 0 0; font: 600 clamp(36px, 4vw, 50px)/1.08 var(--font-display); letter-spacing: -.04em; }
@@ -170,16 +192,20 @@ img { display: block; max-width: 100%; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin-bottom: 34px; }
 .section-heading h2 { margin-top: 14px; }
 .section-heading > p { max-width: 360px; }
-/* Cada instalación ocupa todo el ancho de la página, una debajo de la otra. */
-.facility-grid { display: grid; gap: 12px; }
-.facility-card { position: relative; height: clamp(230px, 42vw, 640px); overflow: hidden; background: var(--navy); }
+/* Franjas finas, una debajo de la otra, alineadas con los textos. */
+.facility-grid { display: grid; gap: 14px; }
+.facility-card { position: relative; height: clamp(150px, 22vw, 250px); border-radius: 4px; overflow: hidden; background: var(--navy); }
 .facility-card img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; transition: transform .45s ease; }
+/* Qué parte de la foto se ve en la franja. */
+.facility-card .encuadre-arriba { object-position: 50% 24%; }
+.facility-card .encuadre-medio { object-position: 50% 39%; }
+.facility-card .encuadre-abajo { object-position: 50% 66%; }
 .facility-card:hover img { transform: scale(1.04); }
-.facility-card::after { position: absolute; inset: 35% 0 0; content: ""; background: linear-gradient(transparent, rgba(9, 16, 36, .86)); }
+.facility-card::after { position: absolute; inset: 45% 0 0; content: ""; background: linear-gradient(transparent, rgba(9, 16, 36, .74)); }
 h2 .texto-rojo { color: var(--red); }
 h2 .texto-azul { color: var(--blue); }
-.facility-label { position: absolute; z-index: 1; right: 20px; bottom: 28px; left: max(7.5%, calc((100% - 1120px) / 2)); color: white; }
-.facility-label h3 { margin: 7px 0 0; font: 600 clamp(22px, 3vw, 38px) var(--font-display); }
+.facility-label { position: absolute; z-index: 1; right: 20px; bottom: 20px; left: 26px; color: white; }
+.facility-label h3 { margin: 7px 0 0; font: 600 clamp(18px, 2vw, 24px) var(--font-display); }
 .facility-album { display: none; }
 .album-open { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .album-open:focus-visible { outline: 3px solid var(--white); outline-offset: -6px; }
@@ -209,7 +235,7 @@ h2 .texto-azul { color: var(--blue); }
 .album-una .album-nav, .album-una .album-thumbs { display: none; }
 .album button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
-.activities { padding-top: 8px; padding-bottom: 95px; }
+.activities { padding-top: 70px; padding-bottom: 95px; }
 .program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
 .program-link { min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); background: var(--white); border: 1px solid #e8e8e5; text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .program-link:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(14, 26, 65, .1); }
@@ -338,7 +364,6 @@ h2 .texto-azul { color: var(--blue); }
   .section-wrap { width: 90%; }
   .hero-content { width: 90%; }
   .detail-page { width: 90%; }
-  .facility-label { left: 5%; }
   .program-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .program-grid .program-link:last-child:nth-child(odd) { grid-column: span 2; }
   .schedule-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -349,6 +374,9 @@ h2 .texto-azul { color: var(--blue); }
 
 @media (max-width: 600px) {
   html { scroll-padding-top: 62px; }
+  html.con-solapas { scroll-padding-top: var(--alto-encabezado, 108px); }
+  .solapas { justify-content: flex-start; padding-top: 6px; }
+  .solapas a { padding: 8px 13px 9px; }
   .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; flex-wrap: nowrap; }
   .page-menu { margin-left: 0; }
   .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }
@@ -394,7 +422,7 @@ h2 .texto-azul { color: var(--blue); }
   .quick-facts strong { font-size: 15px; }
   .quick-facts span { font-size: 10px; line-height: 1.5; }
   .facilities { padding-top: 15px; padding-bottom: 75px; }
-  .hero-con-video { min-height: max(570px, calc(100svh - 72px)); }
+  .hero-con-video { min-height: max(570px, calc(100svh - var(--alto-encabezado, 72px))); }
   .hero-acciones .button { flex: 1 1 auto; justify-content: center; }
   .hero-controles { bottom: 24px; }
   .historia { padding-top: 64px; padding-bottom: 20px; }
@@ -408,12 +436,12 @@ h2 .texto-azul { color: var(--blue); }
   .historia-cita { margin-top: 40px; padding: 24px 22px; }
   .section-heading { display: block; margin-bottom: 25px; }
   .section-heading > p { margin-top: 14px; }
-  .facility-grid { gap: 8px; }
+  .facility-grid { gap: 10px; }
   .album-stage { padding: 0 12px; }
   .album-nav { top: auto; bottom: 86px; width: 42px; height: 42px; font-size: 24px; transform: none; }
   .album-thumbs { justify-content: flex-start; }
-  .facility-label { bottom: 16px; }
-  .activities { padding-bottom: 68px; }
+  .facility-label { bottom: 13px; left: 16px; }
+  .activities { padding-top: 56px; padding-bottom: 68px; }
   .program-grid { gap: 8px; margin-bottom: 22px; }
   .program-link { min-height: 88px; gap: 10px; padding: 12px; }
   .program-link > strong { font-size: 16px; }

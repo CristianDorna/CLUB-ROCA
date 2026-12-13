@@ -43,7 +43,18 @@
     </nav>
   </header>
 
-  <main>
+  <!-- Solapitas: una por hoja, en el mismo orden. -->
+  <nav class="solapas" data-solapas aria-label="Secciones de la página">
+    <a href="#inicio">Inicio</a>
+    <a href="#historia">Historia</a>
+    <a href="#club">Instalaciones</a>
+    <a href="#actividades">Actividades</a>
+    <a href="#pileta">Pileta</a>
+    <a href="#contacto">Contacto</a>
+  </nav>
+  <!-- Cada «hoja» queda quieta al terminar y la siguiente sube por encima (ver app.js). -->
+  <main data-hojas>
+    <div class="hoja">
     <section class="hero hero-con-video" id="inicio">
       <video class="hero-photo hero-video" autoplay muted loop playsinline preload="auto" poster="fotos/video-portada.jpg" aria-hidden="true" data-hero-video>
         <source src="fotos/video-portada-movil.mp4" type="video/mp4" media="(max-width: 700px)">
@@ -65,7 +76,9 @@
         <button class="hero-pausa" type="button" data-hero-pausa aria-pressed="false">Pausar video</button>
       </div>
     </section>
+    </div>
 
+    <div class="hoja">
     <section class="historia section-wrap" id="historia">
       <div class="historia-encabezado">
         <div class="section-kicker">NUESTRA HISTORIA</div>
@@ -90,12 +103,14 @@
       </ol>
       <blockquote class="historia-cita">El Club Roca, un espacio verde que abraza a nuestra ciudad, es y será siempre un símbolo de familia, barrio y pasión ferroviaria.</blockquote>
     </section>
+    </div>
 
     <dialog class="video-completo" data-video-dialogo aria-label="Video de los 50 años del Club Roca">
       <button type="button" class="album-close" data-video-cerrar aria-label="Cerrar video">✕</button>
       <div class="video-completo-marco" data-video-marco></div>
     </dialog>
 
+    <div class="hoja">
     <section class="intro section-wrap" id="club">
       <div class="section-kicker">BIENVENIDOS A CASA</div>
       <div class="intro-grid">
@@ -114,9 +129,9 @@
         <div><div class="section-kicker">CONOCÉ EL ESPACIO</div><h2>Todo esto es parte<br><span class="texto-rojo">del club.</span></h2></div>
         <p>Instalaciones para disfrutar durante todo el año, con propuestas para venir a entrenar, aprender o simplemente pasarla bien.</p>
       </div>
-      <div class="facility-grid">
+      <div class="facility-grid section-wrap">
         <article class="facility-card">
-          <img src="fotos/futbol%20roca.jpg" alt="Cancha deportiva del Club Roca" loading="lazy">
+          <img class="encuadre-arriba" src="fotos/futbol%20roca.jpg" alt="Cancha deportiva del Club Roca" loading="lazy">
           <div class="facility-label"><h3>Fútbol</h3></div>
           <ul class="facility-album" data-album="Fútbol">
             <li><a href="fotos/futbol%20roca.jpg">Cancha de fútbol del club</a></li>
@@ -125,15 +140,15 @@
           </ul>
         </article>
         <article class="facility-card">
-          <img src="fotos/pared%20arqueria%202.jpg" alt="Mural y espacio de arquería" loading="lazy">
+          <img class="encuadre-medio" src="fotos/arqueria-mural.jpg" alt="Mural y espacio de arquería" loading="lazy">
           <div class="facility-label"><h3>Arquería</h3></div>
           <ul class="facility-album" data-album="Arquería">
-            <li><a href="fotos/pared%20arqueria%202.jpg">Mural y espacio de arquería</a></li>
+            <li><a href="fotos/arqueria-mural.jpg">Mural y espacio de arquería</a></li>
             <li><a href="fotos/pared%20arqueria.jpg">Espacio de arquería del club</a></li>
           </ul>
         </article>
         <article class="facility-card">
-          <img src="fotos/natatorio%201.jpg" alt="Natatorio del club al atardecer, con gente nadando" loading="lazy">
+          <img class="encuadre-abajo" src="fotos/natatorio%201.jpg" alt="Natatorio del club al atardecer, con gente nadando" loading="lazy">
           <div class="facility-label"><h3>Pileta</h3></div>
           <ul class="facility-album" data-album="Pileta">
             <li><a href="fotos/natatorio%201.jpg">Natatorio del club al atardecer</a></li>
@@ -149,24 +164,24 @@
           </ul>
         </article>
         <article class="facility-card">
-          <img src="fotos/buffet%20roca.jpg" alt="Buffet del Club Roca" loading="lazy">
+          <img class="encuadre-abajo" src="fotos/buffet-patio.jpg" alt="Buffet del Club Roca" loading="lazy">
           <div class="facility-label"><h3>Buffet</h3></div>
           <ul class="facility-album" data-album="Buffet">
-            <li><a href="fotos/buffet%20roca.jpg">Buffet del Club Roca</a></li>
+            <li><a href="fotos/buffet-patio.jpg">Buffet del Club Roca</a></li>
           </ul>
         </article>
         <article class="facility-card">
-          <img src="fotos/casona%202.jpg" alt="Espacio verde y casona del club" loading="lazy">
+          <img class="encuadre-abajo" src="fotos/casona-jardin.jpg" alt="Espacio verde y casona del club" loading="lazy">
           <div class="facility-label"><h3>Espacios verdes</h3></div>
           <ul class="facility-album" data-album="Espacios verdes">
-            <li><a href="fotos/casona%202.jpg">Espacio verde y casona del club</a></li>
+            <li><a href="fotos/casona-jardin.jpg">Espacio verde y casona del club</a></li>
             <li><a href="fotos/casona.jpg">Vista de la casona del Club Roca</a></li>
             <li><a href="fotos/cartel%20entrada.jpg">Cartel de bienvenida en la entrada del club</a></li>
             <li><a href="fotos/cartel%20entrada%202.jpg">Entrada del Club Roca</a></li>
           </ul>
         </article>
         <article class="facility-card">
-          <img src="fotos/parrilla%20y%20estacionamiento.jpeg" alt="Hilera de parrillas bajo los árboles, junto al estacionamiento" loading="lazy">
+          <img class="encuadre-medio" src="fotos/parrilla%20y%20estacionamiento.jpeg" alt="Hilera de parrillas bajo los árboles, junto al estacionamiento" loading="lazy">
           <div class="facility-label"><h3>Parrilla</h3></div>
           <ul class="facility-album" data-album="Parrilla">
             <li><a href="fotos/parrilla%20y%20estacionamiento.jpeg">Hilera de parrillas bajo los árboles, junto al estacionamiento</a></li>
@@ -175,7 +190,7 @@
           </ul>
         </article>
         <article class="facility-card">
-          <img src="fotos/vestuarios%20nuevos.jpg" alt="Vestuarios renovados" loading="lazy">
+          <img class="encuadre-medio" src="fotos/vestuarios%20nuevos.jpg" alt="Vestuarios renovados" loading="lazy">
           <div class="facility-label"><h3>Vestuarios renovados</h3></div>
           <ul class="facility-album" data-album="Vestuarios renovados">
             <li><a href="fotos/vestuarios%20nuevos.jpg">Vestuarios renovados</a></li>
@@ -183,7 +198,9 @@
         </article>
       </div>
     </section>
+    </div>
 
+    <div class="hoja">
     <section class="activities section-wrap" id="actividades">
       <div class="section-heading">
         <div><div class="section-kicker">HAY UN LUGAR PARA VOS</div><h2>Actividades de<br><span class="texto-azul">toda la semana.</span></h2></div>
@@ -215,7 +232,9 @@
       </article> -->
       <p class="fine-print">Los horarios pueden cambiar. Para confirmar días, vacantes y detalles de cada actividad, consultanos por Instagram.</p>
     </section>
+    </div>
 
+    <div class="hoja">
     <section class="pool" id="pileta">
       <div class="pool-copy">
         <div class="section-kicker">VERANO EN EL ROCA</div>
@@ -235,7 +254,9 @@
         </a>
       </div>
     </section>
+    </div>
 
+    <div class="hoja">
     <section class="contact section-wrap" id="contacto">
       <div>
         <div class="section-kicker">TE ESPERAMOS</div>
@@ -247,7 +268,6 @@
         <div class="contact-row"><span class="contact-icon" aria-hidden="true">@</span><div><small>INSTAGRAM</small><strong>@club_roca</strong></div><a href="https://www.instagram.com/club_roca/" target="_blank" rel="noreferrer" aria-label="Visitar Instagram del club">↗</a></div>
       </div>
     </section>
-  </main>
 
   <section class="sponsors" aria-label="Sponsors del club">
     <div class="sponsors-title">NUESTROS SPONSORS</div>
@@ -258,7 +278,7 @@
       </div>
     </div>
   </section>
-  <footer class="site-footer">
+  <footer class="site-footer" role="contentinfo">
     <a class="brand footer-brand" href="#inicio">
       <img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="46" height="46">
       <span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span>
@@ -266,5 +286,7 @@
     <span>Un lugar para encontrarnos.</span>
     <a href="#inicio">Volver arriba ↑</a>
   </footer>
+    </div>
+  </main>
 </body>
 </html>

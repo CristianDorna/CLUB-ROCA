@@ -357,3 +357,105 @@
   dialogo.addEventListener("click", event => { if (event.target === dialogo) dialogo.close(); });
   dialogo.addEventListener("close", () => marco.replaceChildren()); // corta el sonido al cerrar
 })();
+(() => {
+  // Hojas de la portada: cada sección queda quieta cuando se terminó de ver y la siguiente sube por encima.
+  const contenedor = document.querySelector("[data-hojas]");
+  if (!contenedor || !window.ResizeObserver) return;
+  // Con «reducir movimiento» la página baja normal, pero las solapitas funcionan igual.
+  const conEfecto = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Pausa antes de que aparezca la hoja siguiente, en pantallas de recorrido: más alto = tarda más.
+  const PAUSA = .4;
+  const raiz = document.documentElement;
+  const encabezado = document.querySelector(".site-header");
+  const hojas = Array.from(contenedor.querySelectorAll(":scope > .hoja"));
+  const barra = document.querySelector("[data-solapas]");
+  const solapas = Array.from(barra.querySelectorAll("a"));
+  let medidas = [];
+  let alto = 0;
+  let espera = 0;
+  let actual = -1;
+  let pendiente = false;
+
+  const sombrear = () => {
+    pendiente = false;
+    const y = window.scrollY;
+    const entre = (desde, hasta) => hasta > desde ? Math.min(Math.max((y - desde) / (hasta - desde), 0), 1) : 0;
+    // La solapita marcada es la de la hoja que ocupa más de media pantalla.
+    const mitad = y + alto + (raiz.clientHeight - alto) / 2;
+    const nueva = Math.max(medidas.filter(medida => medida.inicio <= mitad).length - 1, 0);
+    hojas.forEach((hoja, i) => {
+      const { quieta, tapa, tapada } = medidas[i];
+      if (conEfecto) hoja.style.setProperty("--hoja-sombra", (entre(tapa, tapada) * .28).toFixed(3));
+      const carga = conEfecto && i === nueva ? entre(quieta, tapa) : 0;
+      solapas[i + 1]?.style.setProperty("--carga", carga.toFixed(3));
+    });
+    if (nueva === actual) return;
+    actual = nueva;
+    solapas.forEach((solapa, i) => {
+      if (i === actual) solapa.setAttribute("aria-current", "true"); else solapa.removeAttribute("aria-current");
+    });
+    const marcada = solapas[actual];
+    barra.scrollTo({ left: marcada.offsetLeft - (barra.clientWidth - marcada.offsetWidth) / 2, behavior: "smooth" });
+  };
+  const medir = () => {
+    alto = encabezado.offsetHeight + barra.offsetHeight;
+    espera = conEfecto ? Math.round(raiz.clientHeight * PAUSA) : 0;
+    raiz.style.setProperty("--alto-barra", `${encabezado.offsetHeight}px`);
+    raiz.style.setProperty("--alto-encabezado", `${alto}px`);
+    raiz.style.setProperty("--hoja-espera", `${espera}px`);
+    let inicio = contenedor.offsetTop;
+    medidas = hojas.map((hoja, i) => {
+      // Una hoja más alta que la pantalla se detiene recién cuando se ve su final.
+      const tope = Math.min(alto, raiz.clientHeight - hoja.offsetHeight);
+      hoja.style.setProperty("--hoja-tope", `${tope}px`);
+      const quieta = inicio - tope;
+      const medida = { inicio, quieta, tapa: quieta + espera, tapada: inicio + hoja.offsetHeight + espera - alto };
+      if (i === hojas.length - 1) medida.tapa = medida.tapada = quieta; // a la última no la tapa nadie
+      inicio += hoja.offsetHeight + espera;
+      return medida;
+    });
+    sombrear();
+  };
+
+  // Lugar real de un elemento en la página, aunque su hoja esté quieta o tapada.
+  const lugar = elemento => {
+    const i = hojas.findIndex(hoja => hoja.contains(elemento));
+    if (i < 0) return null;
+    return medidas[i].inicio + elemento.getBoundingClientRect().top - hojas[i].getBoundingClientRect().top;
+  };
+
+  raiz.classList.add("con-solapas");
+  if (conEfecto) raiz.classList.add("hojas-activas");
+  medir();
+  const observador = new ResizeObserver(medir);
+  [encabezado, barra, ...hojas].forEach(elemento => observador.observe(elemento));
+  window.addEventListener("resize", medir);
+  window.addEventListener("scroll", () => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(sombrear);
+  }, { passive: true });
+
+  // Los enlaces del menú van al lugar real de la sección.
+  document.addEventListener("click", event => {
+    const enlace = event.target.closest("a[href*='#']");
+    if (!enlace || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (enlace.target === "_blank" || enlace.origin !== location.origin) return;
+    const pagina = ruta => ruta.replace(/index\.html$/, "");
+    if (pagina(enlace.pathname) !== pagina(location.pathname)) return;
+    const destino = document.getElementById(decodeURIComponent(enlace.hash.slice(1)));
+    const y = destino && lugar(destino);
+    if (y === null) return;
+    event.preventDefault();
+    if (location.hash !== enlace.hash) history.pushState(null, "", enlace.hash);
+    window.scrollTo({ top: y - alto });
+    destino.setAttribute("tabindex", "-1");
+    destino.focus({ preventScroll: true });
+  });
+  // Al recorrer con el teclado, si lo elegido quedó debajo de otra hoja, se vuelve hasta ahí.
+  contenedor.addEventListener("focusin", ({ target }) => {
+    const i = hojas.findIndex(hoja => hoja.contains(target));
+    if (i < 0 || target.id && target.getAttribute("tabindex") === "-1" || !target.matches(":focus-visible")) return;
+    if (conEfecto && window.scrollY > medidas[i].tapa) window.scrollTo({ top: Math.min(medidas[i].quieta, lugar(target) - alto - 40) });
+  });
+})();

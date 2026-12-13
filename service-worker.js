@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v63";
+const CACHE_NAME = "club-roca-v65";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -27,11 +27,11 @@ const APP_FILES = [
   "./fotos/actividades jueves.jpg",
   "./fotos/actividades viernes.jpg",
   "./fotos/actividades sabado domingo.jpg",
-  "./fotos/buffet roca.jpg",
+  "./fotos/buffet-patio.jpg",
   "./fotos/cancha escudo.jpg",
   "./fotos/cartel entrada 2.jpg",
   "./fotos/cartel entrada.jpg",
-  "./fotos/casona 2.jpg",
+  "./fotos/casona-jardin.jpg",
   "./fotos/casona.jpg",
   "./fotos/futbol basquet.jpg",
   "./fotos/futbol roca 2.jpg",
@@ -42,7 +42,7 @@ const APP_FILES = [
   "./fotos/escudo.svg",
   "./fotos/carnet-plantilla.png",
   "./fotos/carnet-jugador-plantilla.png",
-  "./fotos/pared arqueria 2.jpg",
+  "./fotos/arqueria-mural.jpg",
   "./fotos/pared arqueria.jpg",
   "./fotos/pared canchita nueva.jpg",
   "./fotos/pared paddle.jpg",

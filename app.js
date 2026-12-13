@@ -12,7 +12,8 @@
 
   toggle.addEventListener("click", () => setOpen(list.hidden));
   document.addEventListener("click", event => {
-    if (!menu.contains(event.target)) setOpen(false);
+    // Se cierra al tocar afuera y también al elegir una opción (puede ser una sección de esta misma página).
+    if (!menu.contains(event.target) || event.target.closest("a")) setOpen(false);
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !list.hidden) {
@@ -364,7 +365,7 @@
   // Con «reducir movimiento» la página baja normal, pero las solapitas funcionan igual.
   const conEfecto = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Pausa antes de que aparezca la hoja siguiente, en pantallas de recorrido: más alto = tarda más.
-  const PAUSA = .4;
+  const PAUSA = .2;
   const raiz = document.documentElement;
   const encabezado = document.querySelector(".site-header");
   const hojas = Array.from(contenedor.querySelectorAll(":scope > .hoja"));

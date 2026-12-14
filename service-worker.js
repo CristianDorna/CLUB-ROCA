@@ -1,9 +1,10 @@
-const CACHE_NAME = "club-roca-v85-publica";
+const CACHE_NAME = "club-roca-v86-publica";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./telefonos.js",
   "./manifest.webmanifest",
   "./fotos/app-icono-club-180.png",
   "./fotos/app-icono-club-192.png",

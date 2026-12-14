@@ -96,7 +96,7 @@
     if (/already registered|already exists|duplicate key.*dni/i.test(mensaje)) return "Ya existe una cuenta con ese DNI. Ingresá con tu contraseña.";
     if (/Password should be/i.test(mensaje)) return "La contraseña es demasiado corta.";
     if (/invalid totp|invalid.*code|mfa.*(verif|expired)/i.test(mensaje)) return "El código no es correcto o ya venció. Probá con el que muestra ahora la app.";
-    if (/aal2/i.test(mensaje)) return "Tu cuenta usa el código del celular: cambiala desde la página Directivos.";
+    if (/aal2/i.test(mensaje)) return "Tu cuenta usa el código del celular: cambiala desde «Acceso directivos», en el menú.";
     if (/rate limit/i.test(mensaje)) return "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo.";
     if (/pagos_un_pago_por_mes/i.test(mensaje)) return "Ya informaste un pago para ese mes.";
     if (/^PGRST20[245]$|^42703$|^42P01$/.test(error?.code || "")) {

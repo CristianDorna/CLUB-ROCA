@@ -145,7 +145,7 @@
         ],
         r?.estado === "confirmada" && [
           saldo > 0 && boton("directivos-aprobar", "Cobrar saldo", () => abrir("saldo", () => formSaldo(r))),
-          enlaceWhatsapp(r, `Hola ${r.nombre}, tu reserva en el Club Roca está confirmada: ${cuando(r)}.${saldo > 0 ? ` Resta pagar ${pesos.format(saldo)}.` : ""} ¡Te esperamos!`),
+          enlaceWhatsapp(r, `Hola ${r.nombre}, tu reserva en el Club Roca está confirmada: ${cuando(r)}.${saldo > 0 ? ` Resta pagar ${pesos.format(saldo)}.` : ""} Por favor, llegá 10 minutos antes. ¡Te esperamos!`),
           boton("directivos-quitar-pago", "Cancelar", () => abrir("cancelar", () => formCancelar(r)))
         ].filter(Boolean))
     );

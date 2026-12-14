@@ -594,6 +594,8 @@ h2 .texto-azul { color: var(--blue); }
 .socios-foto h3 { margin: 0 0 8px; color: var(--navy); font: 600 18px var(--font-display); }
 .socios-foto ul { margin: 0 0 16px; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
 .socios-foto .socios-aviso { margin: 14px 0 0; }
+.socios-form > .socios-aviso { margin: 0; }
+.socios-box > p.socios-aviso, .socios-box > p.socios-aviso strong { color: #7a4b00; }
 
 .socios-saludo { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
 .socios-saludo h2 { margin: 8px 0 6px; color: var(--navy); font: 600 clamp(28px, 3.5vw, 38px) var(--font-display); letter-spacing: -.03em; }

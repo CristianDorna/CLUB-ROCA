@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v73-publica";
+const CACHE_NAME = "club-roca-v74-publica";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -30,7 +30,9 @@ const APP_FILES = [
   "./fotos/arqueria-mural.jpg",
   "./fotos/pared arqueria.jpg",
   "./fotos/pared canchita nueva.jpg",
-  "./fotos/pared paddle.jpg",
+  "./fotos/paddle-cancha.jpg",
+  "./fotos/paddle 1.jpeg",
+  "./fotos/paddle 3.jpeg",
   "./fotos/pileta no socios temporada 26-27.jpg",
   "./fotos/pileta socios temporada 26-27.jpg",
   "./fotos/vestuarios nuevos.jpg",

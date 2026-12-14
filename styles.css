@@ -425,16 +425,16 @@ h2 .texto-azul { color: var(--blue); }
   .facilities { padding-top: 15px; padding-bottom: 75px; }
   .hero-con-video { min-height: max(570px, calc(100svh - var(--alto-encabezado, 72px))); }
   /* En el celular el video va arriba y más bajo: así se ve mucho más de los costados. Subir --alto-video lo recorta más. */
-  .hero-con-video { --alto-video: 88vw; align-items: flex-start; background: linear-gradient(180deg, var(--navy) 50%, #22379f 78%, #b52f3f 100%); }
+  .hero-con-video { --alto-video: 88vw; align-items: stretch; background: linear-gradient(180deg, var(--navy) 50%, #22379f 78%, #b52f3f 100%); }
   .hero-con-video .hero-video, .hero-con-video .hero-shade { height: var(--alto-video); -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
   .hero-con-video .hero-video { object-position: center; }
   .hero-con-video .hero-shade { background: rgba(16, 31, 77, .62); }
-  .hero-con-video .hero-content { display: grid; grid-template-rows: calc(var(--alto-video) * .24) calc(var(--alto-video) * .76) auto auto; padding: 0 0 84px; }
+  .hero-con-video .hero-content { display: grid; grid-template-rows: calc(var(--alto-video) * .24) calc(var(--alto-video) * .76) auto 1fr; padding: 0 0 55px; }
   .hero-con-video .eyebrow { align-self: end; margin: 0; }
   .hero-con-video h1 { margin: 18px 0 0; }
-  .hero-con-video .hero-copy { margin-top: 14px; margin-bottom: 24px; }
-  /* El texto de abajo no tapa el video: se queda cuando el título se va. */
-  .hero-en-viaje .hero-copy.hero-vagon { animation: none; }
+  .hero-con-video .hero-copy { margin-top: 14px; margin-bottom: 0; }
+  /* Los botones quedan a mitad de camino entre el texto y los controles del video. */
+  .hero-con-video .hero-acciones { align-self: center; margin: 22px 0; }
   .hero-acciones .button { flex: 1 1 auto; justify-content: center; }
   .hero-controles { bottom: 24px; }
   .historia { padding-top: 64px; padding-bottom: 20px; }

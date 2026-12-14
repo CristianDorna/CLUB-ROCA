@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ACTIVIDADES = r"futbol-infantil|futbol-femenino|arqueria|taekwondo|pileta"
-ARCHIVOS = ["index.html", "CNAME", "app.js", "styles.css", "manifest.webmanifest", "service-worker.js"]
+ARCHIVOS = ["index.html", "CNAME", "app.js", "telefonos.js", "styles.css", "manifest.webmanifest", "service-worker.js"]
 PROHIBIDO = re.compile(rf"(?:socios|tienda)[\w-]*\.(?:html|js)|supabase|(?:{ACTIVIDADES})\.html", re.I)
 
 

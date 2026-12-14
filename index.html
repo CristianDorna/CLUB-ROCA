@@ -17,6 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="telefonos.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -39,6 +40,7 @@
         <a href="taekwondo.html">Taekwondo</a>
         <a href="pileta.html">Pileta</a>
         <a href="tienda.html">Tienda</a>
+        <a href="index.html#telefonos">Teléfonos útiles</a>
       </div>
     </nav>
   </header>
@@ -197,7 +199,7 @@
         </article>
 
         <article class="facility-card">
-          <img class="encuadre-medio" src="fotos/parrilla%20y%20estacionamiento.jpeg" alt="Hilera de parrillas bajo los árboles, junto al estacionamiento" loading="lazy">
+          <img class="encuadre-medio" src="fotos/parrilla fondo 1.jpeg" alt="Hilera de parrillas bajo los árboles, junto al estacionamiento" loading="lazy">
           <div class="facility-label"><h3>Parrilla y quincho</h3></div>
           <ul class="facility-album" data-album="Parrilla y quincho">
             <li><a href="fotos/parrilla%20y%20estacionamiento.jpeg">Hilera de parrillas bajo los árboles, junto al estacionamiento</a></li>
@@ -298,6 +300,14 @@
         <div class="contact-row"><span class="contact-icon" aria-hidden="true">⌖</span><div><small>DIRECCIÓN</small><strong>José Ingenieros 397<br>Remedios de Escalada</strong></div><a href="https://www.google.com/maps/search/?api=1&query=Club+Roca+Jose+Ingenieros+397+Remedios+de+Escalada" target="_blank" rel="noreferrer" aria-label="Ver ubicación en Google Maps">↗</a></div>
         <div class="contact-row"><span class="contact-icon" aria-hidden="true">@</span><div><small>INSTAGRAM</small><strong>@club_roca</strong></div><a href="https://www.instagram.com/club_roca/" target="_blank" rel="noreferrer" aria-label="Visitar Instagram del club">↗</a></div>
       </div>
+    </section>
+
+    <!-- Los números se cargan en telefonos.js. Sin ningún número cargado, este apartado no se muestra. -->
+    <section class="telefonos section-wrap" id="telefonos" data-telefonos hidden>
+      <div class="section-kicker">ESCRIBINOS POR WHATSAPP</div>
+      <h2>Teléfonos <span class="texto-azul">útiles.</span></h2>
+      <p>Elegí con quién querés hablar y se abre el chat de WhatsApp.</p>
+      <ul class="telefonos-lista" data-telefonos-lista></ul>
     </section>
 
   <section class="sponsors" aria-label="Sponsors del club">

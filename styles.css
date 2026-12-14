@@ -283,6 +283,19 @@ h2 .texto-azul { color: var(--blue); }
 .contact-row strong { font-size: 13px; line-height: 1.5; }
 .contact-row > a { color: var(--blue); font-weight: 700; text-decoration: none; }
 
+.telefonos { padding-bottom: 95px; }
+.telefonos h2 { margin: 15px 0 10px; font: 600 clamp(30px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.04em; }
+.telefonos > p { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.telefonos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.telefono { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; height: 100%; padding: 18px 20px; color: var(--ink); background: var(--white); border: 1px solid #e9e9e7; text-decoration: none; transition: border-color .2s; }
+.telefono:hover { border-color: #137a43; }
+.telefono:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.telefono-datos { display: grid; gap: 4px; }
+.telefono-datos strong { font: 600 18px/1.2 var(--font-display); }
+.telefono-datos small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.telefono-datos b { font-size: 14px; }
+.telefono-boton { padding: 10px 14px; color: var(--white); background: #137a43; border-radius: 99px; font-size: 12px; font-weight: 700; }
+
 .sponsors { padding: 26px 0 22px; background: var(--white); border-top: 1px solid #e8e8e5; border-bottom: 1px solid #e8e8e5; }
 .sponsors-title { margin-bottom: 14px; color: var(--blue); text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .2em; }
 .sponsor-viewport { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
@@ -477,6 +490,7 @@ h2 .texto-azul { color: var(--blue); }
   .contact { gap: 26px; padding-top: 67px; padding-bottom: 67px; }
   .contact-card { padding: 3px 15px; }
   .site-footer { flex-wrap: wrap; padding: 15px 5%; }
+  .telefonos { padding-bottom: 67px; }
   .sponsors { padding: 20px 0 16px; }
   .sponsor-track { --logo-height: 50px; --logo-gap: 36px; }
   .site-footer > span { display: none; }

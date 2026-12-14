@@ -359,6 +359,39 @@
   dialogo.addEventListener("close", () => marco.replaceChildren()); // corta el sonido al cerrar
 })();
 (() => {
+  // Teléfonos útiles: arma las tarjetas de WhatsApp con la lista de telefonos.js.
+  const seccion = document.querySelector("[data-telefonos]");
+  if (!seccion || !Array.isArray(window.CLUB_ROCA_TELEFONOS)) return;
+  const el = (tag, clase, texto) => {
+    const nodo = document.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto) nodo.textContent = texto;
+    return nodo;
+  };
+  const tarjetas = window.CLUB_ROCA_TELEFONOS.flatMap(({ nombre, detalle, whatsapp, mensaje }) => {
+    const cifras = String(whatsapp || "").replace(/\D/g, "");
+    if (!cifras) return [];
+    const numero = cifras.startsWith("549") ? cifras : `549${cifras}`;
+    if (numero.length !== 13) {
+      console.error(`telefonos.js: revisá el número de ${nombre}. Va con característica, sin 0 y sin 15.`);
+      return [];
+    }
+    const enlace = el("a", "telefono");
+    enlace.href = `https://wa.me/${numero}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
+    enlace.target = "_blank";
+    enlace.rel = "noreferrer";
+    const datos = el("span", "telefono-datos");
+    datos.append(el("strong", "", nombre), el("small", "", detalle), el("b", "", whatsapp));
+    enlace.append(datos, el("span", "telefono-boton", "WhatsApp"));
+    const item = el("li");
+    item.append(enlace);
+    return [item];
+  });
+  if (!tarjetas.length) return;
+  seccion.querySelector("[data-telefonos-lista]").append(...tarjetas);
+  seccion.hidden = false;
+})();
+(() => {
   // Hojas de la portada: cada sección queda quieta cuando se terminó de ver y la siguiente sube por encima.
   const contenedor = document.querySelector("[data-hojas]");
   if (!contenedor || !window.ResizeObserver) return;

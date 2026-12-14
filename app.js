@@ -366,6 +366,8 @@
   const conEfecto = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Pausa antes de que aparezca la hoja siguiente, en pantallas de recorrido: más alto = tarda más.
   const PAUSA = .2;
+  const PAUSA_CELULAR = 0; // con el dedo la hoja siguiente aparece enseguida
+  const celular = window.matchMedia("(max-width: 600px), (pointer: coarse)");
   const raiz = document.documentElement;
   const encabezado = document.querySelector(".site-header");
   const hojas = Array.from(contenedor.querySelectorAll(":scope > .hoja"));
@@ -400,7 +402,7 @@
   };
   const medir = () => {
     alto = encabezado.offsetHeight + barra.offsetHeight;
-    espera = conEfecto ? Math.round(raiz.clientHeight * PAUSA) : 0;
+    espera = conEfecto ? Math.round(raiz.clientHeight * (celular.matches ? PAUSA_CELULAR : PAUSA)) : 0;
     raiz.style.setProperty("--alto-barra", `${encabezado.offsetHeight}px`);
     raiz.style.setProperty("--alto-encabezado", `${alto}px`);
     raiz.style.setProperty("--hoja-espera", `${espera}px`);
@@ -449,7 +451,12 @@
     if (y === null) return;
     event.preventDefault();
     if (location.hash !== enlace.hash) history.pushState(null, "", enlace.hash);
-    window.scrollTo({ top: y - alto });
+    // Si está lejos, se saltea el camino y solo se anima el último tramo: así llega rápido.
+    const llegada = y - alto;
+    const tramo = raiz.clientHeight * .6;
+    const falta = llegada - window.scrollY;
+    if (conEfecto && Math.abs(falta) > tramo) window.scrollTo({ top: llegada - Math.sign(falta) * tramo, behavior: "instant" });
+    window.scrollTo({ top: llegada });
     destino.setAttribute("tabindex", "-1");
     destino.focus({ preventScroll: true });
   });

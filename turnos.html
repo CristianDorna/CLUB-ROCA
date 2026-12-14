@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <!-- Seguridad: solo lo del sitio, las letras de Google y Supabase. Si cambia la versión de la librería, cambiala también acá. Lo demás lo bloquea el navegador. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://skcbwurgsxtchsbqlwyt.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Reservá la cancha de 7 de sintético o la de 5 de cemento del Club Roca, en Remedios de Escalada.">
+  <title>Alquiler de canchas — Club Roca</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="fotos/app-icono-club-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <!-- Versión fija y con su huella (integrity): si alguien altera el archivo, el navegador no lo ejecuta.
+       Para actualizarla hay que cambiar la versión y la huella juntas. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" defer></script>
+  <script src="socios-config.js" defer></script>
+  <script src="turnos.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Club Roca, inicio">
+      <img src="fotos/logo-club-recortado.png" alt="" width="58" height="58">
+      <span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small><small>Remedios de Escalada</small></span>
+    </a>
+    <a class="socios-button" href="socios.html">Socios</a>
+    <button class="install-app-button" type="button" data-install-app>Descargar app <span aria-hidden="true">↓</span></button>
+    <nav class="page-menu" aria-label="Páginas del club">
+      <button class="page-menu-toggle" type="button" aria-expanded="false" aria-controls="page-menu-list" data-page-menu-toggle><span class="page-menu-icon" aria-hidden="true"></span>Menú</button>
+      <div class="page-menu-list" id="page-menu-list" hidden>
+        <a href="index.html">Inicio</a>
+        <a href="index.html#historia">Historia</a>
+        <a href="socios.html">Socios</a>
+        <a href="futbol-infantil.html">Fútbol infantil</a>
+        <a href="futbol-femenino.html">Fútbol femenino</a>
+        <a href="arqueria.html">Arquería</a>
+        <a href="taekwondo.html">Taekwondo</a>
+        <a href="pileta.html">Pileta</a>
+        <a href="turnos.html" aria-current="page">Alquiler de canchas</a>
+        <a href="tienda.html">Tienda</a>
+        <a href="index.html#telefonos">Teléfonos útiles</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="detail-page socios-page">
+    <div class="detail-breadcrumb"><a href="index.html">Inicio</a> / Alquiler de canchas</div>
+    <section class="detail-hero">
+      <div class="detail-copy">
+        <div class="section-kicker">CLUB ROCA · CANCHAS</div>
+        <h1>Reservá tu cancha</h1>
+        <p>Elegí la cancha, el día y la hora. Para reservar, pagá la seña o el total por transferencia y subí el comprobante.</p>
+      </div>
+      <img class="detail-photo" src="fotos/sintetico%202.jpeg" alt="Cancha de césped sintético del club, con los trenes de fondo">
+    </section>
+
+    <div class="socios-app" data-turnos-app>
+      <p class="socios-box turnos-aviso" role="status" data-turnos-aviso>Cargando turnos…</p>
+
+      <section class="socios-box" data-turnos-elegir hidden>
+        <h2>Elegí el turno</h2>
+        <h3 class="socios-subtitulo">Cancha</h3>
+        <div class="turnos-canchas" data-canchas></div>
+        <h3 class="socios-subtitulo">Día</h3>
+        <div class="turnos-dias" data-dias></div>
+        <p class="socios-ayuda" data-sin-turnos hidden>No hay turnos cargados para esta cancha en los próximos 30 días. Consultanos por Instagram a @club_roca.</p>
+        <h3 class="socios-subtitulo">Horario</h3>
+        <div class="turnos-horas" data-horas></div>
+      </section>
+
+      <form class="socios-box socios-form" data-form="reserva" novalidate hidden>
+        <h2>Tu reserva</h2>
+        <p class="turnos-resumen" data-resumen></p>
+        <fieldset class="socios-tipo">
+          <legend>¿Qué pagás ahora?</legend>
+          <label><input type="radio" name="tipo" value="sena" checked> <span><strong>Seña</strong><small data-monto-sena></small></span></label>
+          <label><input type="radio" name="tipo" value="total"> <span><strong>Pago completo</strong><small data-monto-total></small></span></label>
+        </fieldset>
+        <div class="socios-transferencia">
+          <div><small>ALIAS</small><strong data-alias></strong><button class="socios-link" type="button" data-copiar="alias">Copiar</button></div>
+          <div><small>CBU</small><strong data-cbu></strong><button class="socios-link" type="button" data-copiar="cbu">Copiar</button></div>
+          <div><small>TITULAR</small><strong data-titular></strong></div>
+          <div><small>CUIT</small><strong data-cuit></strong></div>
+          <div><small>BANCO</small><strong data-banco></strong></div>
+          <div><small>MONTO A TRANSFERIR</small><strong data-monto></strong></div>
+        </div>
+        <div class="socios-form-grid">
+          <label>Nombre<input name="nombre" autocomplete="given-name" maxlength="60" required></label>
+          <label>Apellido<input name="apellido" autocomplete="family-name" maxlength="60" required></label>
+          <label>DNI (opcional)<input name="dni" inputmode="numeric" maxlength="12" placeholder="Sin puntos"></label>
+          <label>Teléfono con WhatsApp<input name="telefono" type="tel" autocomplete="tel-national" maxlength="20" placeholder="11 1234-5678" required></label>
+          <label>N.º de comprobante<input name="numero_comprobante" maxlength="40" autocomplete="off" placeholder="Figura en el comprobante" required></label>
+        </div>
+        <div>
+          <label class="socios-archivo">Subir comprobante<input name="comprobante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+          <span class="socios-archivo-nombre" data-comprobante-nombre></span>
+        </div>
+        <p class="socios-ayuda">Usamos tus datos solo para gestionar la reserva. El turno queda confirmado cuando el club revisa el pago y te avisa.</p>
+        <p class="socios-error" role="alert" data-error></p>
+        <button class="socios-submit" type="submit">Pedir la reserva</button>
+      </form>
+
+      <section class="socios-box" data-turnos-listo tabindex="-1" hidden>
+        <h2>¡Recibimos tu pedido!</h2>
+        <p data-listo-texto></p>
+        <p>El horario quedó apartado a tu nombre. El club revisa el comprobante y te confirma por WhatsApp.</p>
+        <button class="socios-submit" type="button" data-otra>Reservar otro turno</button>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="index.html"><img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="46" height="46"><span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span></a>
+    <span>Un lugar para encontrarnos.</span>
+    <a href="index.html">Volver al inicio ↑</a>
+  </footer>
+</body>
+</html>

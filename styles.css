@@ -650,6 +650,30 @@ h2 .texto-azul { color: var(--blue); }
 .directivos-rechazar:hover { background: #f6d3d1; }
 .directivos-aprobar:disabled { opacity: .6; }
 .directivos-input-corto { width: 130px; padding: 8px 10px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 13px var(--font-body); }
+/* Alquiler de canchas */
+.socios-box > .socios-error { margin: 0; color: #b3221e; }
+.turnos-aviso[hidden], .turnos-dias:empty { display: none; }
+.turnos-canchas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.turnos-cancha, .turnos-dia, .turnos-hora { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid #d9dbe6; border-radius: 6px; color: var(--navy); background: var(--white); font: 500 13px var(--font-body); text-align: left; cursor: pointer; }
+.turnos-cancha strong { font: 600 18px var(--font-display); }
+.turnos-cancha b { font-size: 16px; }
+.turnos-dias { display: flex; gap: 8px; padding: 3px 3px 10px; overflow-x: auto; }
+.turnos-dia { flex: 0 0 auto; min-width: 84px; padding: 10px 12px; text-align: center; }
+.turnos-dia strong, .turnos-hora strong { font-size: 15px; }
+.turnos-dia small:first-child { text-transform: capitalize; }
+.turnos-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.turnos-cancha:hover, .turnos-dia:hover, .turnos-hora:not(:disabled):hover { border-color: var(--blue); }
+.turnos-cancha[aria-pressed="true"], .turnos-dia[aria-pressed="true"], .turnos-hora[aria-pressed="true"] { color: var(--white); background: var(--blue); border-color: var(--blue); }
+.turnos-cancha:focus-visible, .turnos-dia:focus-visible, .turnos-hora:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+.turnos-hora:disabled { color: #6b7080; background: #f0f0ee; border-style: dashed; cursor: not-allowed; }
+.turnos-hora:disabled strong { text-decoration: line-through; }
+.turnos-resumen { margin: 0; padding: 12px 14px; color: var(--navy); background: #eef0fb; border-radius: 6px; font-weight: 600; }
+.turnos-dia-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.turnos-dia-titulo strong { color: var(--navy); font: 600 16px var(--font-display); }
+.turnos-item { flex-wrap: wrap; border-left: 4px solid #1d7a3e; }
+.turnos-ocupado { border-left-color: var(--blue); }
+.turnos-detalle { flex-basis: 100%; margin: 0; padding-top: 12px; border-top: 1px solid #e3e4ea; }
+.directivos-item-datos .turnos-debe { color: #a34a00; font-weight: 700; }
 /* Libro contable */
 .directivos-registrar label[hidden] { display: none; }
 .directivos-registrar select { padding: 11px 12px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 14px var(--font-body); }
@@ -658,7 +682,8 @@ h2 .texto-azul { color: var(--blue); }
 .libro-excel:disabled { cursor: default; }
 .libro-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .libro-resumen div { display: grid; gap: 4px; padding: 12px; background: #f7f8fc; border: 1px solid #e3e4ea; border-radius: 6px; }
-.libro-resumen div:last-child { color: var(--white); background: var(--navy); }
+.libro-tipos:not(:empty) { margin-bottom: 8px; }
+.libro-resumen:not(.libro-tipos) div:last-child { color: var(--white); background: var(--navy); }
 .libro-resumen small { font-size: 12px; }
 .libro-resumen strong { font: 600 20px var(--font-display); }
 .libro-resumen:not(:empty) + .socios-ayuda { margin: 12px 0 8px; }
@@ -669,10 +694,14 @@ h2 .texto-azul { color: var(--blue); }
 .libro th { color: var(--navy); background: #f0f1f7; }
 .libro tbody tr:last-child td { border-bottom: 0; }
 .libro th:nth-child(6), .libro td:nth-child(6) { text-align: right; font-variant-numeric: tabular-nums; }
-.libro .libro-mes th { padding: 0; background: #e6e9f8; text-align: left; }
+.libro .libro-mes th { padding: 0; color: var(--white); background: #c9211d; text-align: left; }
 .libro-mes div { position: sticky; left: 0; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-width: min(72vw, 900px); padding: 11px 12px; white-space: normal; }
-.libro-mes strong { font: 600 15px var(--font-display); }
+.libro-mes strong { font: 700 20px var(--font-display); }
 .libro-mes span { font-weight: 500; }
+.libro .libro-tipo th { color: var(--navy); background: #e6e9f8; }
+.libro-tipo div { padding: 8px 12px 8px 24px; }
+.libro-tipo strong { font-size: 16px; }
+.libro-tipo span { font-size: 14px; }
 .libro-anulacion { color: #b3221e; background: #fdf3f2; }
 /* Segundo paso para ingresar (directivos) */
 .socios-form .socios-codigo { max-width: 190px; font-size: 22px; font-weight: 700; letter-spacing: .25em; }

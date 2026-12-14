@@ -25,6 +25,7 @@
   <script src="socios.js" defer></script>
   <script src="socios-directivos.js" defer></script>
   <script src="socios-libro.js" defer></script>
+  <script src="socios-turnos.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -45,6 +46,7 @@
         <a href="arqueria.html">Arquería</a>
         <a href="taekwondo.html">Taekwondo</a>
         <a href="pileta.html">Pileta</a>
+        <a href="turnos.html">Alquiler de canchas</a>
         <a href="tienda.html">Tienda</a>
         <a href="index.html#telefonos">Teléfonos útiles</a>
       </div>
@@ -63,7 +65,7 @@
         <div class="socios-categoria"><span>Menos de 5 años</span><strong>CADETE I</strong><b>Sin cargo</b></div>
         <div class="socios-categoria"><span>De 5 a 14 años</span><strong>CADETE</strong><b>$2.500 <small>/ mes</small></b></div>
         <div class="socios-categoria"><span>15 años o más</span><strong>COLABORADOR</strong><b>$5.000 <small>/ mes</small></b></div>
-        <div class="socios-categoria socios-categoria-jugador"><span>Por cada actividad · incluye la cuota social</span><strong>JUGADOR</strong><b>$30.000 <small>/ mes</small></b></div>
+        <div class="socios-categoria socios-categoria-jugador"><span>Por cada actividad · incluye la cuota social</span><strong>ACTIVIDAD</strong><b>$30.000 <small>/ mes</small></b></div>
       </div>
     </section>
 
@@ -229,6 +231,7 @@
             <button type="button" role="tab" id="dtab-revisar" aria-controls="dpanel-revisar" aria-selected="true" data-dtab="revisar">Para revisar <span class="directivos-contador" data-contador></span></button>
             <button type="button" role="tab" id="dtab-buscar" aria-controls="dpanel-buscar" aria-selected="false" data-dtab="buscar" tabindex="-1">Buscar socio</button>
             <button type="button" role="tab" id="dtab-cargar" aria-controls="dpanel-cargar" aria-selected="false" data-dtab="cargar" tabindex="-1">Cargar socio</button>
+            <button type="button" role="tab" id="dtab-turnos" aria-controls="dpanel-turnos" aria-selected="false" data-dtab="turnos" tabindex="-1">Turnos <span class="directivos-contador" data-turnos-contador></span></button>
             <button type="button" role="tab" id="dtab-libro" aria-controls="dpanel-libro" aria-selected="false" data-dtab="libro" tabindex="-1">Libro contable</button>
             <button type="button" role="tab" id="dtab-actividad" aria-controls="dpanel-actividad" aria-selected="false" data-dtab="actividad" tabindex="-1">Actividad</button>
           </div>
@@ -285,14 +288,61 @@
             </form>
           </div>
 
+          <div id="dpanel-turnos" role="tabpanel" aria-labelledby="dtab-turnos" data-dpanel="turnos" hidden>
+            <h3 class="socios-subtitulo">Reservas por revisar</h3>
+            <ul class="directivos-lista" data-turnos-revisar></ul>
+            <h3 class="socios-subtitulo">Agenda</h3>
+            <form class="directivos-registrar" data-form="turnos-agenda">
+              <label>Desde<input name="desde" type="date" required></label>
+              <label>Hasta<input name="hasta" type="date" required></label>
+              <button class="socios-submit" type="submit">Ver</button>
+            </form>
+            <ul class="directivos-lista" data-turnos-agenda></ul>
+            <h3 class="socios-subtitulo">Agregar turnos</h3>
+            <form class="socios-form" data-form="turnos-agregar" novalidate>
+              <p class="socios-ayuda">Carga todos los turnos de una vez, para los días y horas que elijas. Dejá afuera los horarios de entrenamiento: todo lo que cargues se puede reservar desde la página.</p>
+              <div class="socios-form-grid">
+                <label>Cancha<select name="cancha"></select></label>
+                <label>Duración de cada turno<select name="minutos"><option value="60">1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select></label>
+                <label>Desde el día<input name="fecha_desde" type="date" required></label>
+                <label>Hasta el día<input name="fecha_hasta" type="date" required></label>
+                <label>Primer turno empieza<input name="hora_desde" type="time" value="18:00" required></label>
+                <label>Último turno termina<input name="hora_hasta" type="time" value="23:00" required></label>
+              </div>
+              <fieldset class="socios-disciplina">
+                <legend>Días de la semana</legend>
+                <div class="socios-disciplinas">
+                  <label><input type="checkbox" name="dias" value="1" checked> Lunes</label>
+                  <label><input type="checkbox" name="dias" value="2" checked> Martes</label>
+                  <label><input type="checkbox" name="dias" value="3" checked> Miércoles</label>
+                  <label><input type="checkbox" name="dias" value="4" checked> Jueves</label>
+                  <label><input type="checkbox" name="dias" value="5" checked> Viernes</label>
+                  <label><input type="checkbox" name="dias" value="6" checked> Sábado</label>
+                  <label><input type="checkbox" name="dias" value="7" checked> Domingo</label>
+                </div>
+              </fieldset>
+              <p class="socios-error" role="alert" data-error></p>
+              <p class="socios-ok" role="status" data-ok hidden></p>
+              <button class="socios-submit" type="submit">Agregar turnos</button>
+            </form>
+            <h3 class="socios-subtitulo">Valores</h3>
+            <form class="socios-form" data-form="turnos-valores" novalidate>
+              <div class="socios-form" data-turnos-valores></div>
+              <p class="socios-error" role="alert" data-error></p>
+              <p class="socios-ok" role="status" data-ok hidden></p>
+              <button class="socios-submit" type="submit">Guardar valores</button>
+            </form>
+          </div>
+
           <div id="dpanel-libro" role="tabpanel" aria-labelledby="dtab-libro" data-dpanel="libro" hidden>
-            <p class="socios-ayuda">Cada pago aprobado se anota solo, con la fecha en que se aprobó, y separado por el mes de la cuota. Las fechas de abajo son las de aprobación. Si se elimina un pago, se agrega un renglón de anulación: nada se borra.</p>
+            <p class="socios-ayuda">Cada pago aprobado se anota solo, con la fecha en que se aprobó, y separado por mes (el de la cuota o el del turno de cancha) y por tipo: cuota social, cuota actividad o alquiler de cancha. Las fechas de abajo son las de aprobación. Si se elimina un pago, se agrega un renglón de anulación: nada se borra.</p>
             <form class="directivos-registrar libro-filtro" data-form="libro">
               <label>Desde<input name="desde" type="date" required></label>
               <label>Hasta<input name="hasta" type="date" required></label>
               <button class="socios-submit" type="submit">Ver</button>
               <button class="directivos-aprobar libro-excel" type="button" data-libro-excel disabled>Descargar Excel</button>
             </form>
+            <div class="libro-resumen libro-tipos" data-libro-tipos></div>
             <div class="libro-resumen" data-libro-resumen></div>
             <p class="socios-ayuda" role="status" data-libro-estado></p>
             <div class="libro-marco" data-libro-marco tabindex="0" role="region" aria-label="Renglones del libro contable" hidden>

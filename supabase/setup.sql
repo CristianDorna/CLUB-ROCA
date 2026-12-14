@@ -766,6 +766,460 @@ select (p.creado_at at time zone 'America/Argentina/Buenos_Aires')::date, 'ingre
  where p.estado = 'aprobado' and not exists (select 1 from public.libro_contable l where l.pago_id = p.id)
  order by p.creado_at, p.id;
 
+-- ---------- Alquiler de canchas: turnos y reservas ----------
+-- Los directivos cargan los horarios. Cualquier persona, sin cuenta, reserva uno desde turnos.html
+-- pagando la seña o el total por transferencia. Los directivos revisan el comprobante y confirman.
+-- Los valores se cambian desde el panel de directivos (pestaña Turnos).
+create table if not exists public.canchas (
+  id text primary key,
+  nombre text not null,
+  precio integer not null,
+  sena integer not null,
+  orden integer not null default 0,
+  constraint canchas_valores_validos check (sena > 0 and sena <= precio)
+);
+insert into public.canchas (id, nombre, precio, sena, orden) values
+  ('sintetico', 'Cancha de 7 · Sintético', 40000, 10000, 1),
+  ('cemento', 'Cancha de 5 · Cemento', 25000, 10000, 2)
+on conflict (id) do nothing;
+
+create table if not exists public.turnos (
+  id bigint generated always as identity primary key,
+  cancha text not null references public.canchas,
+  fecha date not null,
+  desde time not null,
+  hasta time not null check (hasta > desde),   -- 24:00 = medianoche
+  unique (cancha, fecha, desde)
+);
+create index if not exists turnos_por_fecha on public.turnos (fecha, desde);
+
+-- estado: iniciada (está subiendo el comprobante; se vence a los 15 minutos) → en_revision
+--         → confirmada | rechazada; confirmada → cancelada
+create table if not exists public.reservas (
+  id uuid primary key default gen_random_uuid(),
+  numero bigint generated always as identity unique,
+  turno_id bigint references public.turnos on delete set null,
+  cancha text not null references public.canchas,   -- copia del turno: queda aunque se quite el horario
+  fecha date not null,
+  desde time not null,
+  hasta time not null,
+  nombre text not null,
+  apellido text not null,
+  dni text,                            -- opcional
+  telefono text not null,
+  tipo text not null check (tipo in ('sena', 'total')),
+  precio integer not null,
+  monto integer not null,              -- lo que informó que pagó
+  pagado integer not null default 0,   -- lo que el club ya cobró
+  medio text not null default 'transferencia' check (medio in ('efectivo', 'transferencia')),
+  numero_comprobante text,
+  comprobante_path text,
+  estado text not null default 'iniciada'
+    check (estado in ('iniciada', 'en_revision', 'confirmada', 'rechazada', 'cancelada')),
+  creado_at timestamptz not null default now()
+);
+alter table public.reservas alter column dni drop not null;
+create unique index if not exists reservas_una_por_turno
+  on public.reservas (turno_id) where estado in ('iniciada', 'en_revision', 'confirmada');
+
+alter table public.canchas enable row level security;
+alter table public.turnos enable row level security;
+alter table public.reservas enable row level security;
+revoke all on public.canchas, public.turnos, public.reservas from anon, authenticated;
+grant usage on schema public to anon;
+grant select on public.canchas to anon, authenticated;
+grant update (precio, sena) on public.canchas to authenticated;
+grant select on public.turnos, public.reservas to authenticated;
+drop policy if exists "todos ven canchas" on public.canchas;
+create policy "todos ven canchas" on public.canchas for select to anon, authenticated using (true);
+drop policy if exists "directivos cambian valores" on public.canchas;
+create policy "directivos cambian valores" on public.canchas for update to authenticated
+  using ((select public.es_directivo())) with check ((select public.es_directivo()));
+drop policy if exists "directivos ven turnos" on public.turnos;
+create policy "directivos ven turnos" on public.turnos for select to authenticated using ((select public.es_directivo()));
+drop policy if exists "directivos ven reservas" on public.reservas;
+create policy "directivos ven reservas" on public.reservas for select to authenticated using ((select public.es_directivo()));
+
+-- Lo único que ve el público: qué horarios hay y si están libres. Nunca quién reservó.
+create or replace function public.turnos_disponibles()
+returns table (id bigint, cancha text, fecha date, desde time, hasta time, libre boolean)
+language sql stable security definer set search_path = '' as $$
+  select t.id, t.cancha, t.fecha, t.desde, t.hasta,
+         not exists (select 1 from public.reservas r where r.turno_id = t.id
+                        and (r.estado in ('en_revision', 'confirmada')
+                             or (r.estado = 'iniciada' and r.creado_at > now() - interval '15 minutes')))
+    from public.turnos t
+   where t.fecha + t.desde > now() at time zone 'America/Argentina/Buenos_Aires'
+     and t.fecha <= (now() at time zone 'America/Argentina/Buenos_Aires')::date + 30
+   order by t.fecha, t.desde, t.cancha
+$$;
+revoke execute on function public.turnos_disponibles() from public;
+grant execute on function public.turnos_disponibles() to anon, authenticated;
+
+-- Revisa los datos y crea la reserva (uso interno: la llaman reservar_turno y anotar_reserva).
+create or replace function public.crear_reserva(turno bigint, nombre text, apellido text, dni text, telefono text, tipo text,
+                                                medio text, numero_comprobante text)
+returns public.reservas language plpgsql security definer set search_path = '' as $$
+declare
+  t public.turnos;
+  c public.canchas;
+  r public.reservas;
+  doc text := nullif(regexp_replace(trim(crear_reserva.dni), '[\s.-]', '', 'g'), '');   -- vacío = no lo puso
+  tel text := regexp_replace(regexp_replace(coalesce(crear_reserva.telefono, ''), '\D', '', 'g'), '^(549|54|0)', '');
+begin
+  if coalesce(length(trim(crear_reserva.nombre)), 0) not between 1 and 60
+     or coalesce(length(trim(crear_reserva.apellido)), 0) not between 1 and 60 then
+    raise exception 'Completá nombre y apellido';
+  end if;
+  if doc !~ '^\d{7,8}$' then
+    raise exception 'El DNI es opcional, pero si lo ponés tiene que tener 7 u 8 números';
+  end if;
+  if tel !~ '^\d{10}$' then
+    raise exception 'El teléfono va con característica, sin 0 y sin 15. Por ejemplo: 11 1234-5678';
+  end if;
+  if crear_reserva.tipo is null or crear_reserva.tipo not in ('sena', 'total') then
+    raise exception 'Elegí si pagás la seña o el total';
+  end if;
+  if crear_reserva.medio is null or crear_reserva.medio not in ('efectivo', 'transferencia') then
+    raise exception 'Elegí el medio de pago: efectivo o transferencia';
+  end if;
+  if crear_reserva.medio = 'transferencia' and coalesce(length(trim(crear_reserva.numero_comprobante)), 0) not between 1 and 40 then
+    raise exception 'Falta el número de comprobante de la transferencia';
+  end if;
+  -- Se traba el horario: si dos personas lo piden a la vez, la segunda espera y lo encuentra ocupado.
+  select * into t from public.turnos x where x.id = crear_reserva.turno for update;
+  if t.id is null then
+    raise exception 'Ese horario ya no está disponible';
+  end if;
+  delete from public.reservas x
+   where x.turno_id = t.id and x.estado = 'iniciada' and x.creado_at <= now() - interval '15 minutes';
+  if exists (select 1 from public.reservas x where x.turno_id = t.id and x.estado in ('iniciada', 'en_revision', 'confirmada')) then
+    raise exception 'Ese horario se acaba de ocupar. Elegí otro';
+  end if;
+  select * into c from public.canchas x where x.id = t.cancha;
+  insert into public.reservas (turno_id, cancha, fecha, desde, hasta, nombre, apellido, dni, telefono, tipo, precio, monto, medio, numero_comprobante)
+  values (t.id, t.cancha, t.fecha, t.desde, t.hasta, initcap(trim(crear_reserva.nombre)), initcap(trim(crear_reserva.apellido)), doc, tel,
+          crear_reserva.tipo, c.precio, case when crear_reserva.tipo = 'sena' then c.sena else c.precio end,
+          crear_reserva.medio, case when crear_reserva.medio = 'transferencia' then trim(crear_reserva.numero_comprobante) end)
+  returning * into r;
+  return r;
+end
+$$;
+revoke execute on function public.crear_reserva(bigint, text, text, text, text, text, text, text) from public, anon, authenticated;
+
+-- Público, paso 1: aparta el horario. "monto_visto" es lo que la persona vio en pantalla.
+create or replace function public.reservar_turno(turno bigint, nombre text, apellido text, dni text, telefono text, tipo text,
+                                                 numero_comprobante text, monto_visto integer)
+returns table (id uuid, numero bigint) language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+begin
+  if not exists (select 1 from public.turnos_disponibles() d where d.id = reservar_turno.turno) then
+    raise exception 'Ese horario ya no está disponible';
+  end if;
+  r := public.crear_reserva(reservar_turno.turno, reservar_turno.nombre, reservar_turno.apellido, reservar_turno.dni,
+                            reservar_turno.telefono, reservar_turno.tipo, 'transferencia', reservar_turno.numero_comprobante);
+  if r.monto is distinct from reservar_turno.monto_visto then
+    raise exception 'El valor cambió. Recargá la página para ver el actual';
+  end if;
+  -- Para que nadie ocupe muchos horarios sin confirmar.
+  if (select count(*) from public.reservas x
+       where x.estado in ('iniciada', 'en_revision') and (x.dni = r.dni or x.telefono = r.telefono)) > 3 then
+    raise exception 'Ya tenés 3 reservas esperando confirmación. Esperá la respuesta del club';
+  end if;
+  return query select r.id, r.numero;
+end
+$$;
+revoke execute on function public.reservar_turno(bigint, text, text, text, text, text, text, integer) from public;
+grant execute on function public.reservar_turno(bigint, text, text, text, text, text, text, integer) to anon, authenticated;
+
+-- Público, paso 2: sube el comprobante a la carpeta de su reserva (un solo archivo, dentro de los 15 minutos).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('comprobantes-turnos', 'comprobantes-turnos', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+on conflict (id) do update
+  set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+create or replace function public.puede_subir_comprobante_turno(archivo text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.reservas r
+                  where r.id::text = split_part(archivo, '/', 1) and r.estado = 'iniciada'
+                    and r.creado_at > now() - interval '15 minutes')
+     and not exists (select 1 from storage.objects o
+                      where o.bucket_id = 'comprobantes-turnos' and split_part(o.name, '/', 1) = split_part(archivo, '/', 1))
+$$;
+revoke execute on function public.puede_subir_comprobante_turno(text) from public;
+grant execute on function public.puede_subir_comprobante_turno(text) to anon, authenticated;
+drop policy if exists "comprobantes de turnos" on storage.objects;
+create policy "comprobantes de turnos" on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'comprobantes-turnos' and public.puede_subir_comprobante_turno(name));
+drop policy if exists "directivos ven comprobantes de turnos" on storage.objects;
+create policy "directivos ven comprobantes de turnos" on storage.objects for select to authenticated
+  using (bucket_id = 'comprobantes-turnos' and (select public.es_directivo()));
+
+-- Público, paso 3: avisa que el comprobante está subido. Queda para que la revisen los directivos.
+create or replace function public.enviar_reserva(reserva uuid, comprobante text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if split_part(comprobante, '/', 1) is distinct from reserva::text
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'comprobantes-turnos' and o.name = comprobante) then
+    raise exception 'Falta el comprobante';
+  end if;
+  update public.reservas x set estado = 'en_revision', comprobante_path = comprobante where x.id = reserva and x.estado = 'iniciada';
+  if not found then
+    raise exception 'La reserva se venció. Elegí el horario de nuevo';
+  end if;
+end
+$$;
+revoke execute on function public.enviar_reserva(uuid, text) from public;
+grant execute on function public.enviar_reserva(uuid, text) to anon, authenticated;
+
+-- Si la subida falla, se libera el horario enseguida (el id solo lo conoce quien reservó).
+create or replace function public.soltar_reserva(reserva uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.reservas x where x.id = reserva and x.estado = 'iniciada'
+$$;
+revoke execute on function public.soltar_reserva(uuid) from public;
+grant execute on function public.soltar_reserva(uuid) to anon, authenticated;
+
+-- ----- Turnos: lo que hacen los directivos -----
+-- El libro contable también anota los alquileres: con la reserva en lugar del pago de cuota.
+alter table public.libro_contable alter column pago_id drop not null;
+alter table public.libro_contable alter column dni drop not null;   -- en los alquileres es opcional
+alter table public.libro_contable add column if not exists reserva_id uuid;
+create index if not exists libro_contable_por_reserva on public.libro_contable (reserva_id);
+
+create or replace function public.exigir_directivo()
+returns text language plpgsql stable security definer set search_path = '' as $$
+declare
+  quien text;
+begin
+  if not public.es_directivo() then
+    raise exception 'Solo los directivos pueden hacer esto';
+  end if;
+  select initcap(a.apellido || ' ' || a.nombre) into quien from public.socios a where a.id = auth.uid();
+  return coalesce(quien, 'Directivo');
+end
+$$;
+revoke execute on function public.exigir_directivo() from public, anon, authenticated;
+
+create or replace function public.texto_turno(cancha text, fecha date, desde time)
+returns text language sql stable security definer set search_path = '' as $$
+  select c.nombre || ' · ' || to_char(texto_turno.fecha, 'DD/MM/YYYY') || ' ' || to_char(texto_turno.desde, 'HH24:MI')
+    from public.canchas c where c.id = texto_turno.cancha
+$$;
+revoke execute on function public.texto_turno(text, date, time) from public, anon, authenticated;
+
+create or replace function public.anotar_turno(accion text, r public.reservas, detalle text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.actividad (autor_id, autor, accion, socio, detalle)
+  values (auth.uid(), public.exigir_directivo(), anotar_turno.accion,
+          case when r.id is not null then r.apellido || ' ' || r.nombre || coalesce(' (DNI ' || r.dni || ')', '') end,
+          concat_ws(' · ', public.texto_turno(r.cancha, r.fecha, r.desde), anotar_turno.detalle));
+end
+$$;
+revoke execute on function public.anotar_turno(text, public.reservas, text) from public, anon, authenticated;
+
+-- Suma un cobro a la reserva y lo anota en el libro contable.
+create or replace function public.cobrar_reserva(reserva uuid, importe integer, medio text, numero_comprobante text, dia date, que text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+begin
+  update public.reservas x set pagado = x.pagado + importe where x.id = reserva returning * into r;
+  insert into public.libro_contable (tipo, reserva_id, apellido, nombre, dni, concepto, periodo, pagador, medio,
+                                     numero_comprobante, fecha_pago, monto, registro)
+  values ('ingreso', r.id, r.apellido, r.nombre, r.dni,
+          'Alquiler ' || public.texto_turno(r.cancha, r.fecha, r.desde) || ' (' || que || ')', to_char(r.fecha, 'YYYY-MM'),
+          r.nombre || ' ' || r.apellido, cobrar_reserva.medio,
+          case when cobrar_reserva.medio = 'transferencia' then cobrar_reserva.numero_comprobante end, dia, importe, public.exigir_directivo());
+end
+$$;
+revoke execute on function public.cobrar_reserva(uuid, integer, text, text, date, text) from public, anon, authenticated;
+
+-- Carga horarios: de una fecha a otra, en los días elegidos (1 = lunes … 7 = domingo), desde y hasta
+-- tal hora, cada tantos minutos. Los que se pisan con uno ya cargado se saltean.
+create or replace function public.agregar_turnos(cancha text, fecha_desde date, fecha_hasta date, dias integer[],
+                                                 hora_desde time, hora_hasta time, minutos integer)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  dia date;
+  ini integer := extract(epoch from hora_desde) / 60;
+  fin integer := extract(epoch from hora_hasta) / 60;
+  m integer;
+  cuantos integer := 0;
+begin
+  perform public.exigir_directivo();
+  if fin = 0 then fin := 1440; end if;   -- "hasta las 00:00" es la medianoche
+  if not exists (select 1 from public.canchas c where c.id = agregar_turnos.cancha) then
+    raise exception 'Elegí la cancha';
+  end if;
+  if fecha_desde is null or fecha_hasta is null or fecha_hasta < fecha_desde or fecha_hasta > fecha_desde + 92
+     or fecha_desde < (now() at time zone 'America/Argentina/Buenos_Aires')::date then
+    raise exception 'Revisá las fechas: desde hoy en adelante y hasta 3 meses por vez';
+  end if;
+  if coalesce(cardinality(dias), 0) = 0 then
+    raise exception 'Elegí al menos un día de la semana';
+  end if;
+  if minutos is null or minutos not between 30 and 240 or ini is null or fin is null or ini + minutos > fin then
+    raise exception 'Revisá las horas: no entra ningún turno';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('agregar_turnos'));   -- de a uno, para que no se pisen
+  for dia in select d::date from generate_series(fecha_desde, fecha_hasta, interval '1 day') d
+              where extract(isodow from d)::integer = any (dias) loop
+    m := ini;
+    while m + minutos <= fin loop
+      if not exists (select 1 from public.turnos t where t.cancha = agregar_turnos.cancha and t.fecha = dia
+                        and extract(epoch from t.desde) / 60 < m + minutos and extract(epoch from t.hasta) / 60 > m) then
+        insert into public.turnos (cancha, fecha, desde, hasta)
+        values (agregar_turnos.cancha, dia, make_time(m / 60, m % 60, 0),
+                case when m + minutos = 1440 then time '24:00' else make_time((m + minutos) / 60, (m + minutos) % 60, 0) end);
+        cuantos := cuantos + 1;
+      end if;
+      m := m + minutos;
+    end loop;
+  end loop;
+  if cuantos > 0 then
+    perform public.anotar_turno('Agregó turnos', null, format('%s de %s, del %s al %s', cuantos,
+      (select c.nombre from public.canchas c where c.id = agregar_turnos.cancha), to_char(fecha_desde, 'DD/MM/YYYY'), to_char(fecha_hasta, 'DD/MM/YYYY')));
+  end if;
+  return cuantos;
+end
+$$;
+revoke execute on function public.agregar_turnos(text, date, date, integer[], time, time, integer) from public, anon;
+grant execute on function public.agregar_turnos(text, date, date, integer[], time, time, integer) to authenticated;
+
+-- Quita horarios libres. Los que tienen una reserva no se tocan.
+create or replace function public.quitar_turnos(ids bigint[])
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  cuantos integer;
+begin
+  perform public.exigir_directivo();
+  perform 1 from public.turnos t where t.id = any (ids) order by t.id for update;
+  delete from public.reservas r where r.turno_id = any (ids) and r.estado = 'iniciada' and r.creado_at <= now() - interval '15 minutes';
+  delete from public.turnos t where t.id = any (ids)
+     and not exists (select 1 from public.reservas r where r.turno_id = t.id and r.estado in ('iniciada', 'en_revision', 'confirmada'));
+  get diagnostics cuantos = row_count;
+  if cuantos > 0 then
+    perform public.anotar_turno('Quitó turnos', null, format('%s libres', cuantos));
+  end if;
+  return cuantos;
+end
+$$;
+revoke execute on function public.quitar_turnos(bigint[]) from public, anon;
+grant execute on function public.quitar_turnos(bigint[]) to authenticated;
+
+-- Confirma una reserva pedida desde la página, después de mirar el comprobante.
+create or replace function public.confirmar_reserva(reserva uuid, numero_comprobante text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+begin
+  perform public.exigir_directivo();
+  if coalesce(length(trim(confirmar_reserva.numero_comprobante)), 0) not between 1 and 40 then
+    raise exception 'Falta el número de comprobante de la transferencia';
+  end if;
+  update public.reservas x set estado = 'confirmada', numero_comprobante = trim(confirmar_reserva.numero_comprobante)
+   where x.id = reserva and x.estado = 'en_revision' returning * into r;
+  if r.id is null then
+    raise exception 'Esa reserva ya fue revisada';
+  end if;
+  perform public.cobrar_reserva(r.id, r.monto, r.medio, r.numero_comprobante,
+                                (r.creado_at at time zone 'America/Argentina/Buenos_Aires')::date, case r.tipo when 'sena' then 'seña' else 'total' end);
+  perform public.anotar_turno('Confirmó una reserva', r, format('$%s', r.monto));
+end
+$$;
+revoke execute on function public.confirmar_reserva(uuid, text) from public, anon;
+grant execute on function public.confirmar_reserva(uuid, text) to authenticated;
+
+create or replace function public.rechazar_reserva(reserva uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+begin
+  perform public.exigir_directivo();
+  update public.reservas x set estado = 'rechazada' where x.id = reserva and x.estado = 'en_revision' returning * into r;
+  if r.id is null then
+    raise exception 'Esa reserva ya fue revisada';
+  end if;
+  perform public.anotar_turno('Rechazó una reserva', r, null);
+end
+$$;
+revoke execute on function public.rechazar_reserva(uuid) from public, anon;
+grant execute on function public.rechazar_reserva(uuid) to authenticated;
+
+-- Reserva hecha en el club o por teléfono: la anota un directivo y queda confirmada.
+create or replace function public.anotar_reserva(turno bigint, nombre text, apellido text, dni text, telefono text, tipo text,
+                                                 medio text, numero_comprobante text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+begin
+  perform public.exigir_directivo();
+  r := public.crear_reserva(anotar_reserva.turno, anotar_reserva.nombre, anotar_reserva.apellido, anotar_reserva.dni,
+                            anotar_reserva.telefono, anotar_reserva.tipo, anotar_reserva.medio, anotar_reserva.numero_comprobante);
+  update public.reservas x set estado = 'confirmada' where x.id = r.id;
+  perform public.cobrar_reserva(r.id, r.monto, r.medio, r.numero_comprobante,
+                                (now() at time zone 'America/Argentina/Buenos_Aires')::date, case r.tipo when 'sena' then 'seña' else 'total' end);
+  perform public.anotar_turno('Anotó una reserva', r, format('$%s en %s', r.monto, r.medio));
+end
+$$;
+revoke execute on function public.anotar_reserva(bigint, text, text, text, text, text, text, text) from public, anon;
+grant execute on function public.anotar_reserva(bigint, text, text, text, text, text, text, text) to authenticated;
+
+-- Cobra lo que falta (el total menos la seña).
+create or replace function public.cobrar_saldo(reserva uuid, medio text, numero_comprobante text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+begin
+  perform public.exigir_directivo();
+  if cobrar_saldo.medio is null or cobrar_saldo.medio not in ('efectivo', 'transferencia') then
+    raise exception 'Elegí el medio de pago: efectivo o transferencia';
+  end if;
+  if cobrar_saldo.medio = 'transferencia' and coalesce(length(trim(cobrar_saldo.numero_comprobante)), 0) not between 1 and 40 then
+    raise exception 'Falta el número de comprobante de la transferencia';
+  end if;
+  select * into r from public.reservas x where x.id = reserva and x.estado = 'confirmada' for update;
+  if r.id is null or r.pagado >= r.precio then
+    raise exception 'Esa reserva no tiene saldo para cobrar';
+  end if;
+  perform public.cobrar_reserva(r.id, r.precio - r.pagado, cobrar_saldo.medio, trim(cobrar_saldo.numero_comprobante),
+                                (now() at time zone 'America/Argentina/Buenos_Aires')::date, 'saldo');
+  perform public.anotar_turno('Cobró el saldo de una reserva', r, format('$%s en %s', r.precio - r.pagado, cobrar_saldo.medio));
+end
+$$;
+revoke execute on function public.cobrar_saldo(uuid, text, text) from public, anon;
+grant execute on function public.cobrar_saldo(uuid, text, text) to authenticated;
+
+-- Cancela una reserva confirmada y libera el horario. Si se devuelve la plata, el libro anota la anulación.
+create or replace function public.cancelar_reserva(reserva uuid, devolver boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+  quien text := public.exigir_directivo();
+begin
+  if devolver is null then
+    raise exception 'Elegí si se devuelve el dinero';
+  end if;
+  update public.reservas x set estado = 'cancelada' where x.id = reserva and x.estado = 'confirmada' returning * into r;
+  if r.id is null then
+    raise exception 'Esa reserva ya no está confirmada';
+  end if;
+  if devolver then
+    insert into public.libro_contable (tipo, reserva_id, apellido, nombre, dni, concepto, periodo, pagador, medio,
+                                       numero_comprobante, fecha_pago, monto, registro)
+    select 'anulacion', l.reserva_id, l.apellido, l.nombre, l.dni, l.concepto, l.periodo, l.pagador, l.medio,
+           l.numero_comprobante, l.fecha_pago, -l.monto, quien
+      from public.libro_contable l where l.reserva_id = r.id and l.tipo = 'ingreso' order by l.id;
+    update public.reservas x set pagado = 0 where x.id = r.id;
+  end if;
+  perform public.anotar_turno('Canceló una reserva', r, case when devolver then format('se devolvieron $%s', r.pagado) else 'sin devolución' end);
+end
+$$;
+revoke execute on function public.cancelar_reserva(uuid, boolean) from public, anon;
+grant execute on function public.cancelar_reserva(uuid, boolean) to authenticated;
+
 -- ---------- Permisos para la página ----------
 -- Explícitos, así funciona aunque el proyecto no exponga las tablas nuevas
 -- automáticamente. Las políticas de arriba limitan cada socio a lo suyo.

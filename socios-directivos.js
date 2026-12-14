@@ -70,6 +70,8 @@
     return img;
   };
 
+  Object.assign(C, { el, avisar, abrirArchivo }); // también los usa socios-turnos.js
+
   // ---------- Pestañas ----------
   const tabs = $$("[data-dtab]");
   const elegirTab = nombre => tabs.forEach(tab => {

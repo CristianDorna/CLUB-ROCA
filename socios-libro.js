@@ -1,5 +1,5 @@
 (() => {
-  // Libro contable (panel de directivos): un renglón por cada pago aprobado, con totales y descarga
+  // Libro contable (panel de directivos): un renglón por cada pago aprobado (cuotas y alquiler de canchas), con totales y descarga
   // a Excel para la contadora. Los renglones los escribe la base sola (supabase/setup.sql).
   const C = window.ClubRocaSocios;
   const panel = document.querySelector('[data-dpanel="libro"]');
@@ -10,11 +10,16 @@
   const form = $('[data-form="libro"]');
   const estado = $("[data-libro-estado]");
   const resumen = $("[data-libro-resumen]");
+  const resumenTipos = $("[data-libro-tipos]");
   const marco = $("[data-libro-marco]");
   const cuerpo = $("[data-libro-filas]");
   const botonExcel = $("[data-libro-excel]");
   const MEDIOS = { efectivo: "Efectivo", transferencia: "Transferencia" };
   const medioDe = fila => MEDIOS[fila.medio] || "Sin especificar";
+  // Qué se cobró. La cuota de quien hace una actividad figura en la base como "Cuota de jugador".
+  const TIPOS = ["Cuota social", "Cuota actividad", "Alquiler de cancha"];
+  const tipoDe = fila => fila.reserva_id ? TIPOS[2] : fila.concepto === "Cuota de jugador" ? TIPOS[1] : TIPOS[0];
+  const conceptoDe = fila => fila.reserva_id ? fila.concepto : tipoDe(fila);
   const fechaLinda = fecha => fecha ? fecha.split("-").reverse().join("/") : "—";
   const isoDe = fecha => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
   let filas = [];
@@ -25,8 +30,12 @@
     const suma = medio => lista.filter(fila => medioDe(fila) === medio).reduce((total, fila) => total + fila.monto, 0);
     const totales = [["Efectivo", suma("Efectivo")], ["Transferencia", suma("Transferencia")]];
     if (lista.some(fila => !MEDIOS[fila.medio])) totales.push(["Sin especificar", suma("Sin especificar")]);
-    return [...totales, ["Total", lista.reduce((total, fila) => total + fila.monto, 0)]];
+    return [...totales, ["Total", sumar(lista)]];
   };
+
+  const sumar = lista => lista.reduce((total, fila) => total + fila.monto, 0);
+  // Separa los renglones por lo que se cobró: [["Cuota social", [...]], ["Alquiler de cancha", [...]]].
+  const porTipo = lista => TIPOS.map(tipo => [tipo, lista.filter(fila => tipoDe(fila) === tipo)]).filter(([, suyas]) => suyas.length);
 
   // Separa los renglones por el mes de la cuota: [["2026-11", [...]], ["2026-12", [...]]].
   const porMes = lista => {
@@ -59,13 +68,14 @@
     rango = null;
     cuerpo.replaceChildren();
     resumen.replaceChildren();
+    resumenTipos.replaceChildren();
     marco.hidden = true;
     botonExcel.disabled = true;
     estado.textContent = "";
   };
 
   const pintar = () => {
-    resumen.replaceChildren(...totalesDe(filas).map(([nombre, monto]) => {
+    const cajas = totales => totales.map(([nombre, monto]) => {
       const caja = document.createElement("div");
       const titulo = document.createElement("small");
       const valor = document.createElement("strong");
@@ -73,17 +83,19 @@
       valor.textContent = pesos.format(monto);
       caja.append(titulo, valor);
       return caja;
-    }));
-    const encabezadoMes = (periodo, lista) => {
+    });
+    resumenTipos.replaceChildren(...cajas(TIPOS.map(tipo => [tipo, sumar(filas.filter(fila => tipoDe(fila) === tipo))])));
+    resumen.replaceChildren(...cajas(totalesDe(filas)));
+    const encabezado = (clase, texto, detalle) => {
       const tr = document.createElement("tr");
       const th = document.createElement("th");
       const caja = document.createElement("div");
       const nombre = document.createElement("strong");
       const totales = document.createElement("span");
-      tr.className = "libro-mes";
+      tr.className = clase;
       th.colSpan = 11;
-      nombre.textContent = tituloMes(periodo);
-      totales.textContent = totalesDe(lista).map(([titulo, monto]) => `${titulo}: ${pesos.format(monto)}`).join(" · ");
+      nombre.textContent = texto;
+      totales.textContent = detalle;
       caja.append(nombre, totales);
       th.append(caja);
       tr.append(th);
@@ -96,8 +108,8 @@
         fila.id,
         fechaLinda(fila.fecha),
         `${fila.apellido}, ${fila.nombre}`,
-        fila.dni,
-        `${fila.tipo === "anulacion" ? "ANULACIÓN · " : ""}${fila.concepto} · ${nombreMes(fila.periodo)}`,
+        fila.dni || "—",
+        `${fila.tipo === "anulacion" ? "ANULACIÓN · " : ""}${conceptoDe(fila)}${fila.reserva_id ? "" : ` · ${nombreMes(fila.periodo)}`}`,
         pesos.format(fila.monto),
         fila.pagador || "—",
         medioDe(fila),
@@ -112,7 +124,10 @@
       }));
       return tr;
     };
-    cuerpo.replaceChildren(...porMes(filas).flatMap(([periodo, lista]) => [encabezadoMes(periodo, lista), ...lista.map(renglon)]));
+    cuerpo.replaceChildren(...porMes(filas).flatMap(([periodo, lista]) => [
+      encabezado("libro-mes", tituloMes(periodo), totalesDe(lista).map(([titulo, monto]) => `${titulo}: ${pesos.format(monto)}`).join(" · ")),
+      ...porTipo(lista).flatMap(([tipo, suyas]) => [encabezado("libro-mes libro-tipo", tipo, pesos.format(sumar(suyas))), ...suyas.map(renglon)])
+    ]));
     marco.hidden = !filas.length;
     botonExcel.disabled = !filas.length;
     estado.textContent = filas.length ? `${filas.length} ${filas.length === 1 ? "renglón" : "renglones"}.` : "No hay pagos anotados entre esas fechas.";
@@ -179,8 +194,8 @@
   };
 
   const COLUMNAS = [ // [título, ancho]
-    ["N.º", 7], ["Fecha", 12], ["Movimiento", 13], ["Apellido", 20], ["Nombre", 20], ["DNI", 12], ["N.º de carnet", 14], ["Concepto", 18],
-    ["Mes de la cuota", 18], ["Quién pagó", 26], ["Medio de pago", 16], ["N.º de comprobante", 26], ["Fecha del pago", 15], ["Importe", 14], ["Registró", 24]
+    ["N.º", 7], ["Fecha", 12], ["Movimiento", 13], ["Apellido", 20], ["Nombre", 20], ["DNI", 12], ["N.º de carnet", 14], ["Tipo", 20], ["Concepto", 52],
+    ["Mes", 18], ["Quién pagó", 26], ["Medio de pago", 16], ["N.º de comprobante", 26], ["Fecha del pago", 15], ["Importe", 14], ["Registró", 24]
   ];
   const NEGRITA = 1, FECHA = 2, PESOS = 3, PESOS_NEGRITA = 4;
   const celdaTexto = (valor, estilo = 0) => `<c t="inlineStr" s="${estilo}"><is><t xml:space="preserve">${xml(valor ?? "")}</t></is></c>`;
@@ -194,31 +209,38 @@
   const vacias = cantidad => Array(cantidad).fill("<c/>");
   const hoja = (columnas, renglones) => `${INICIO}<worksheet xmlns="${BASE}/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${columnas.map(([, ancho], i) => `<col min="${i + 1}" max="${i + 1}" width="${ancho}" customWidth="1"/>`).join("")}</cols><sheetData>${renglones.join("")}</sheetData></worksheet>`;
 
-  // Hoja con los renglones uno por uno y los totales al final.
-  const hojaDetalle = (titulo, lista) => hoja(COLUMNAS, [
+  const renglonExcel = f => fila([
+    celdaNumero(f.id), celdaFecha(f.fecha), celdaTexto(f.tipo === "anulacion" ? "Anulación" : "Ingreso"), celdaTexto(f.apellido), celdaTexto(f.nombre),
+    celdaTexto(f.dni), celdaTexto(f.numero_carnet), celdaTexto(tipoDe(f)), celdaTexto(conceptoDe(f)), celdaTexto(nombreMes(f.periodo)), celdaTexto(f.pagador),
+    celdaTexto(medioDe(f)), celdaTexto(f.numero_comprobante), celdaFecha(f.fecha_pago), celdaNumero(f.monto, PESOS), celdaTexto(f.registro)
+  ]);
+  const renglonTotal = ([nombre, monto]) => fila([...vacias(13), celdaTexto(nombre, NEGRITA), celdaNumero(monto, PESOS_NEGRITA)]);
+
+  // Hoja con los renglones uno por uno y los totales al final. Separada: cada tipo de cobro en su bloque, con su subtotal.
+  const hojaDetalle = (titulo, lista, separada) => hoja(COLUMNAS, [
       fila([celdaTexto(titulo, NEGRITA)]),
       fila([]),
       fila(COLUMNAS.map(([titulo]) => celdaTexto(titulo, NEGRITA))),
-      ...lista.map(f => fila([
-        celdaNumero(f.id), celdaFecha(f.fecha), celdaTexto(f.tipo === "anulacion" ? "Anulación" : "Ingreso"), celdaTexto(f.apellido), celdaTexto(f.nombre),
-        celdaTexto(f.dni), celdaTexto(f.numero_carnet), celdaTexto(f.concepto), celdaTexto(nombreMes(f.periodo)), celdaTexto(f.pagador),
-        celdaTexto(medioDe(f)), celdaTexto(f.numero_comprobante), celdaFecha(f.fecha_pago), celdaNumero(f.monto, PESOS), celdaTexto(f.registro)
-      ])),
-      fila([]),
-      ...totalesDe(lista).map(([nombre, monto]) => fila([...vacias(12), celdaTexto(nombre, NEGRITA), celdaNumero(monto, PESOS_NEGRITA)]))
+      ...(separada
+        ? porTipo(lista).flatMap(([tipo, suyas]) => [fila([celdaTexto(tipo, NEGRITA)]), ...suyas.map(renglonExcel), renglonTotal(["Subtotal", sumar(suyas)]), fila([])])
+        : [...lista.map(renglonExcel), fila([])]),
+      ...totalesDe(lista).map(renglonTotal)
   ]);
 
-  // Primera hoja: un renglón por mes con sus totales.
+  // Primera hoja: un renglón por mes, con lo cobrado por tipo y por medio de pago.
   const hojaResumen = (titulo, lista) => {
     const medios = totalesDe(lista).map(([nombre]) => nombre);
     const montos = (renglones, estilo) => {
       const totales = new Map(totalesDe(renglones));
-      return medios.map(nombre => celdaNumero(totales.get(nombre) || 0, estilo));
+      return [
+        ...TIPOS.map(tipo => celdaNumero(sumar(renglones.filter(f => tipoDe(f) === tipo)), estilo)),
+        ...medios.map(nombre => celdaNumero(totales.get(nombre) || 0, estilo))
+      ];
     };
-    return hoja([["Mes", 22], ...medios.map(nombre => [nombre, 18])], [
+    return hoja([["Mes", 22], ...[...TIPOS, ...medios].map(nombre => [nombre, 18])], [
       fila([celdaTexto(titulo, NEGRITA)]),
       fila([]),
-      fila(["Mes de la cuota", ...medios].map(texto => celdaTexto(texto, NEGRITA))),
+      fila(["Mes", ...TIPOS, ...medios].map(texto => celdaTexto(texto, NEGRITA))),
       ...porMes(lista).map(([periodo, renglones]) => fila([celdaTexto(tituloMes(periodo)), ...montos(renglones, PESOS)])),
       fila([celdaTexto("Total", NEGRITA), ...montos(lista, PESOS_NEGRITA)])
     ]);
@@ -229,7 +251,7 @@
     const titulo = `Club Roca · Libro contable · del ${fechaLinda(desde)} al ${fechaLinda(hasta)}`;
     const hojas = [
       ["Resumen", hojaResumen(titulo, lista)],
-      ...porMes(lista).map(([periodo, renglones]) => [tituloMes(periodo), hojaDetalle(`${titulo} · Cuotas de ${nombreMes(periodo)}`, renglones)]),
+      ...porMes(lista).map(([periodo, renglones]) => [tituloMes(periodo), hojaDetalle(`${titulo} · ${tituloMes(periodo)}`, renglones, true)]),
       ["Todos", hojaDetalle(titulo, lista)]
     ];
     return zip({

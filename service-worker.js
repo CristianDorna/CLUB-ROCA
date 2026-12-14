@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v88";
+const CACHE_NAME = "club-roca-v93";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,8 @@ const APP_FILES = [
   "./taekwondo.html",
   "./pileta.html",
   "./tienda.html",
+  "./turnos.html",
+  "./turnos.js",
   "./tienda-productos.js",
   "./tienda.js",
   "./socios.html",
@@ -15,6 +17,7 @@ const APP_FILES = [
   "./socios-config.js",
   "./socios-directivos.js",
   "./socios-libro.js",
+  "./socios-turnos.js",
   "./styles.css",
   "./app.js",
   "./telefonos.js",

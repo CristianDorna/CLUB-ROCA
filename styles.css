@@ -577,7 +577,7 @@ h2 .texto-azul { color: var(--blue); }
 .socios-form select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
 .socios-check { display: flex !important; align-items: center; gap: 9px !important; font-weight: 600 !important; }
 .socios-check input { width: 18px; height: 18px; accent-color: var(--blue); }
-.socios-link { padding: 0; border: 0; color: var(--blue); background: none; font: 700 12px var(--font-body); cursor: pointer; }
+.socios-link { padding: 0; border: 0; color: var(--blue); background: none; font: 700 12px var(--font-body); text-decoration: none; cursor: pointer; }
 .socios-link:hover { text-decoration: underline; }
 .socios-link[hidden] { display: none; }
 
@@ -629,9 +629,10 @@ h2 .texto-azul { color: var(--blue); }
 .socios-clave .socios-form { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; width: 280px; padding: 18px; background: var(--white); border: 1px solid #e3e4ea; border-radius: 6px; box-shadow: 0 16px 36px rgba(14, 26, 65, .16); }
 
 /* Panel de directivos */
+.directivos-kicker { margin-top: 26px; }
+.directivos-titulo { margin: 8px 0 0; color: var(--navy); font: 600 clamp(30px, 4.5vw, 46px) var(--font-display); letter-spacing: -.03em; }
 .directivos { border-top: 4px solid var(--red); }
-.directivos > h2 { margin-top: 8px; }
-.directivos-tabs { flex-wrap: wrap; margin-top: 18px; }
+.directivos-tabs { flex-wrap: wrap; }
 .directivos-contador:not(:empty) { display: inline-block; min-width: 20px; margin-left: 4px; padding: 1px 6px; color: var(--white); background: var(--red); border-radius: 999px; font-size: 11px; }
 .directivos .socios-subtitulo:first-child { margin-top: 0; }
 .directivos-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }

@@ -9,7 +9,7 @@ from urllib.parse import unquote
 
 ACTIVIDADES = r"futbol-infantil|futbol-femenino|arqueria|taekwondo|pileta"
 ARCHIVOS = ["index.html", "CNAME", "app.js", "telefonos.js", "styles.css", "manifest.webmanifest", "service-worker.js"]
-PROHIBIDO = re.compile(rf"(?:socios|tienda|turnos)[\w-]*\.(?:html|js)|supabase|(?:{ACTIVIDADES})\.html", re.I)
+PROHIBIDO = re.compile(rf"(?:socios|directivos|tienda|turnos)[\w-]*\.(?:html|js)|supabase|(?:{ACTIVIDADES})\.html", re.I)
 
 
 def git(*args, carpeta="."):
@@ -25,14 +25,14 @@ def main():
     texto = archivos["index.html"].decode("utf-8").replace("\r\n", "\n")
     texto = re.sub(r"[ \t]*<!-- <article.*?</article> -->\n", "", texto, flags=re.S)
     texto = re.sub(r'[ \t]*<div class="program-grid".*?</div>\n', "", texto, flags=re.S)
-    texto = re.sub(rf'[ \t]*<a [^>]*href="(?:socios|tienda|turnos|{ACTIVIDADES})\.html"[^>]*>.*?</a>\n', "", texto)
+    texto = re.sub(rf'[ \t]*<a [^>]*href="(?:socios|directivos|tienda|turnos|{ACTIVIDADES})\.html"[^>]*>.*?</a>\n', "", texto)
     # Sin las otras páginas el menú no hace falta: para moverse están las solapitas.
     texto, menus = re.subn(r'[ \t]*<nav class="page-menu".*?</nav>\n', "", texto, flags=re.S)
     if menus != 1:
         sys.exit("Cambió el menú de la portada: hay que revisar este programa. No se tocó nada.")
     archivos["index.html"] = texto.encode("utf-8")
     sw = archivos["service-worker.js"].decode("utf-8")
-    sw = re.sub(rf'  "\./(?:(?:socios|tienda|turnos)[\w-]*\.(?:html|js)|(?:{ACTIVIDADES})\.html)",\r?\n', "", sw)
+    sw = re.sub(rf'  "\./(?:(?:socios|directivos|tienda|turnos)[\w-]*\.(?:html|js)|(?:{ACTIVIDADES})\.html)",\r?\n', "", sw)
     sw = re.sub(r'  "\./fotos/(?:carnet-[\w-]+\.png|gorra\.jpeg|taekwondo(?: 2)?\.jpg)",\r?\n', "", sw)
     sw = re.sub(r'(CACHE_NAME = "club-roca-v\d+)"', r'\1-publica"', sw)
     archivos["service-worker.js"] = sw.encode("utf-8")

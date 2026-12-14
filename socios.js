@@ -1,8 +1,10 @@
 (() => {
   // Área de socios: cuenta con DNI y contraseña, alta con foto, cuota por transferencia y carnet.
   // Los datos se guardan en Supabase (ver supabase/setup.sql y socios-config.js).
+  // También maneja el ingreso en directivos.html: ahí no están el registro, el alta, la cuota ni el carnet propio.
   const app = document.querySelector("[data-socios-app]");
   if (!app) return;
+  const EN_DIRECTIVOS = app.dataset.sociosApp === "directivos";
 
   // Mismos valores que en supabase/setup.sql (función cuota_de).
   const CATEGORIAS = [
@@ -94,7 +96,7 @@
     if (/already registered|already exists|duplicate key.*dni/i.test(mensaje)) return "Ya existe una cuenta con ese DNI. Ingresá con tu contraseña.";
     if (/Password should be/i.test(mensaje)) return "La contraseña es demasiado corta.";
     if (/invalid totp|invalid.*code|mfa.*(verif|expired)/i.test(mensaje)) return "El código no es correcto o ya venció. Probá con el que muestra ahora la app.";
-    if (/aal2/i.test(mensaje)) return "Para cambiarla, cerrá sesión y volvé a entrar con el código del celular.";
+    if (/aal2/i.test(mensaje)) return "Tu cuenta usa el código del celular: cambiala desde la página Directivos.";
     if (/rate limit/i.test(mensaje)) return "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo.";
     if (/pagos_un_pago_por_mes/i.test(mensaje)) return "Ya informaste un pago para ese mes.";
     if (/^PGRST20[245]$|^42703$|^42P01$/.test(error?.code || "")) {
@@ -187,8 +189,8 @@
 
   const formRegistro = $('[data-form="registro"]');
   const categoriaPrevia = $("[data-categoria-previa]");
-  formRegistro.fecha_nacimiento.max = new Date().toISOString().slice(0, 10);
-  formRegistro.fecha_nacimiento.addEventListener("change", () => {
+  if (formRegistro) formRegistro.fecha_nacimiento.max = new Date().toISOString().slice(0, 10);
+  formRegistro?.fecha_nacimiento.addEventListener("change", () => {
     const fecha = formRegistro.fecha_nacimiento.value;
     if (!fecha || edadDe(fecha) < 0) {
       categoriaPrevia.textContent = "";
@@ -205,7 +207,7 @@
     categoriaPrevia.append(texto, nombre, cuota);
   });
 
-  formRegistro.addEventListener("submit", async event => {
+  formRegistro?.addEventListener("submit", async event => {
     event.preventDefault();
     const datos = {
       nombre: formRegistro.nombre.value.trim(),
@@ -244,13 +246,11 @@
 
   const cargarPanel = async () => {
     // Filtrar por el usuario: un directivo puede ver todas las fichas y todos los pagos.
-    const [{ data: ficha, error: errorFicha }, { data: listaPagos, error: errorPagos }, { data: directivo }] = await Promise.all([
+    const [{ data: ficha, error: errorFicha }, { data: listaPagos, error: errorPagos }] = await Promise.all([
       sb.from("socios").select("*").eq("id", usuarioActual).maybeSingle(),
       sb.from("pagos").select("id, periodo, monto, estado, creado_at").eq("socio_id", usuarioActual)
-        .order("periodo", { ascending: false }).order("creado_at", { ascending: false }),
-      sb.rpc("es_directivo")
+        .order("periodo", { ascending: false }).order("creado_at", { ascending: false })
     ]);
-    window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: directivo === true } }));
     if (errorFicha || errorPagos || !ficha) {
       console.error(errorFicha || errorPagos || "Sin ficha de socio");
       $("[data-saludo]").textContent = "No pudimos cargar tus datos";
@@ -263,6 +263,28 @@
     pagos = listaPagos || [];
     mostrarVista("panel"); // Visible antes de pintar: el carnet mide sus textos.
     await pintarPanel();
+  };
+
+  // En directivos.html: el panel se muestra si la base confirma que la cuenta es de un directivo (con el código del celular).
+  const mostrarNoDirectivo = error => {
+    if (error) console.error(error);
+    $("[data-no-directivo]").textContent = error
+      ? "No pudimos comprobar tu cuenta. Revisá internet y recargá la página."
+      : "Esta página es solo para directivos, y la cuenta con la que entraste no lo es.";
+    mostrarVista("no-directivo");
+  };
+  const cargarDirectivos = async () => {
+    const usuario = usuarioActual;
+    const [{ data: ficha }, { data: directivo, error }] = await Promise.all([
+      sb.from("socios").select("*").eq("id", usuario).maybeSingle(),
+      sb.rpc("es_directivo")
+    ]);
+    if (usuario !== usuarioActual) return; // cerró sesión mientras tanto
+    if (error || directivo !== true) return mostrarNoDirectivo(error);
+    socio = ficha;
+    $("[data-saludo]").textContent = ficha ? `Hola, ${tipoTitulo(ficha.nombre)}` : "Hola";
+    mostrarVista("panel");
+    window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: true } }));
   };
 
   // Cuota mensual: la de jugador ($30.000 por cada disciplina) reemplaza a la social (ya la incluye).
@@ -326,8 +348,7 @@
       ? `${elegidas} ${elegidas === 1 ? "actividad" : "actividades"}: ${pesos.format(CUOTA_JUGADOR * elegidas)} por mes (incluye la cuota social).`
       : `Marcá una o más. Cada actividad suma ${pesos.format(CUOTA_JUGADOR)} por mes.`;
   };
-  $$('[name="tipo"]', formAlta).forEach(opcion => opcion.addEventListener("change", mostrarDisciplina));
-  casillasDisciplina().forEach(casilla => casilla.addEventListener("change", mostrarDisciplina));
+  if (formAlta) [...$$('[name="tipo"]', formAlta), ...casillasDisciplina()].forEach(opcion => opcion.addEventListener("change", mostrarDisciplina));
 
   const pintarAlta = categoria => {
     $("[data-alta-categoria]").textContent = categoria.cuota
@@ -345,7 +366,7 @@
     mostrarDisciplina();
   };
 
-  formAlta.foto.addEventListener("change", async () => {
+  formAlta?.foto.addEventListener("change", async () => {
     const archivo = formAlta.foto.files[0];
     fotoLista = null;
     fotoAviso.hidden = true;
@@ -369,7 +390,7 @@
     }
   });
 
-  formAlta.addEventListener("submit", async event => {
+  formAlta?.addEventListener("submit", async event => {
     event.preventDefault();
     if (!fotoLista) return mostrarError(formAlta, "Elegí o sacá una foto de frente con fondo liso.");
     const disciplinas = esJugador() ? disciplinasElegidas() : [];
@@ -445,11 +466,11 @@
     }
   }));
 
-  formPago.comprobante.addEventListener("change", () => {
+  formPago?.comprobante.addEventListener("change", () => {
     $("[data-comprobante-nombre]").textContent = formPago.comprobante.files[0]?.name || "";
   });
 
-  formPago.addEventListener("submit", async event => {
+  formPago?.addEventListener("submit", async event => {
     event.preventDefault();
     const periodo = formPago.periodo.value;
     const archivo = formPago.comprobante.files[0];
@@ -710,7 +731,6 @@
   const formCodigo = $('[data-form="paso-codigo"]');
   const formActivar = $('[data-form="paso-activar"]');
   let factorId = null;
-  let sinSegundoPaso = false; // eligió entrar solo como socio
 
   const mostrarActivar = async factores => {
     // Si quedó una activación a medias, se descarta y se empieza de nuevo.
@@ -730,19 +750,21 @@
   };
 
   // Decide qué se ve al entrar: código, cambio de contraseña, activar el código o el panel.
+  // El código se pide en directivos.html; en socios.html, solo si hace falta para cambiar la contraseña provisoria.
   const entrar = async () => {
     const usuario = usuarioActual;
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return;
     const provisoria = claveProvisoria || session.user.user_metadata?.clave_temporal === true;
+    if (EN_DIRECTIVOS) {
+      const { data: directivo, error } = await sb.from("directivos").select("id").eq("id", usuario).maybeSingle();
+      if (usuario !== usuarioActual) return; // cerró sesión mientras tanto
+      if (error || !directivo) return mostrarNoDirectivo(error);
+    }
     let faltaPaso = false;
     let factores = [];
-    if (!sinSegundoPaso) {
-      const [{ data: directivo }, { data: nivel }] = await Promise.all([
-        sb.from("directivos").select("id").eq("id", usuario).maybeSingle(),
-        sb.auth.mfa.getAuthenticatorAssuranceLevel()
-      ]);
-      faltaPaso = Boolean(directivo) && nivel?.currentLevel !== "aal2";
+    if (EN_DIRECTIVOS || provisoria) {
+      faltaPaso = (await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel !== "aal2";
       if (faltaPaso) factores = ((await sb.auth.mfa.listFactors()).data?.all || []).filter(f => f.factor_type === "totp");
     }
     if (usuario !== usuarioActual) return; // cerró sesión mientras tanto
@@ -753,14 +775,15 @@
       formCodigo.codigo.focus();
     } else if (provisoria) {
       mostrarVista("clave-inicial");
-    } else if (faltaPaso) {
+    } else if (EN_DIRECTIVOS && faltaPaso) {
       await mostrarActivar(factores);
     } else {
-      await cargarPanel();
+      await (EN_DIRECTIVOS ? cargarDirectivos() : cargarPanel());
     }
   };
 
-  [formCodigo, formActivar].forEach(form => form.addEventListener("submit", async event => {
+  const formsPaso = [formCodigo, formActivar].filter(Boolean);
+  formsPaso.forEach(form => form.addEventListener("submit", async event => {
     event.preventDefault();
     const code = form.codigo.value.replace(/\D/g, "");
     if (code.length !== 6) return mostrarError(form, "Escribí los 6 números que muestra la app.");
@@ -775,17 +798,13 @@
   }));
   const limpiarPaso = () => {
     factorId = null;
-    [formCodigo, formActivar].forEach(form => { form.reset(); mostrarError(form, ""); });
+    formsPaso.forEach(form => { form.reset(); mostrarError(form, ""); });
+    if (!formActivar) return;
     // La clave del código no queda escrita en la página.
     $("[data-qr]").removeAttribute("src");
     $("[data-qr-clave]").textContent = "";
     $("[data-qr-enlace]").removeAttribute("href");
   };
-  $$("[data-sin-paso]").forEach(boton => boton.addEventListener("click", () => {
-    sinSegundoPaso = true;
-    limpiarPaso();
-    entrar();
-  }));
 
   // Lo que usa el panel de directivos (socios-directivos.js).
   // Botón con un ojo en cada campo de contraseña: abierto si se ve, cerrado si está oculta.
@@ -832,23 +851,26 @@
         entrar();
       } else {
         claveProvisoria = false;
-        sinSegundoPaso = false;
         limpiarPaso();
         formClaveInicial.reset();
         mostrarError(formClaveInicial, "");
         socio = null;
         pagos = [];
         window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: false } }));
-        formPago.reset();
-        $("[data-comprobante-nombre]").textContent = "";
-        mostrarError(formPago, "");
+        if (formPago) {
+          formPago.reset();
+          $("[data-comprobante-nombre]").textContent = "";
+          mostrarError(formPago, "");
+        }
         formClave.reset();
         mostrarError(formClave, "");
         $("[data-clave-ok]").hidden = true;
         formClave.closest("details").open = false;
         formIngresar.reset();
-        formRegistro.reset();
-        categoriaPrevia.textContent = "";
+        if (formRegistro) {
+          formRegistro.reset();
+          categoriaPrevia.textContent = "";
+        }
         elegirTab("ingresar");
         mostrarVista("acceso");
       }

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <!-- Seguridad: solo lo del sitio, las letras de Google y Supabase. Si cambia la versión de la librería, cambiala también acá. Lo demás lo bloquea el navegador. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://skcbwurgsxtchsbqlwyt.supabase.co; connect-src 'self' https://skcbwurgsxtchsbqlwyt.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Panel de directivos del Club Roca.">
+  <title>Panel de directivos — Club Roca</title>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="fotos/app-icono-club-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@1,700&family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <!-- Versión fija y con su huella (integrity): si alguien altera el archivo, el navegador no lo ejecuta.
+       Para actualizarla hay que cambiar la versión y la huella juntas. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" defer></script>
+  <script src="socios-config.js" defer></script>
+  <script src="socios.js" defer></script>
+  <script src="socios-directivos.js" defer></script>
+  <script src="socios-libro.js" defer></script>
+  <script src="socios-turnos.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Club Roca, inicio">
+      <img src="fotos/logo-club-recortado.png" alt="" width="58" height="58">
+      <span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small><small>Remedios de Escalada</small></span>
+    </a>
+    <a class="socios-button" href="socios.html">Socios</a>
+    <button class="install-app-button" type="button" data-install-app>Descargar app <span aria-hidden="true">↓</span></button>
+    <nav class="page-menu" aria-label="Páginas del club">
+      <button class="page-menu-toggle" type="button" aria-expanded="false" aria-controls="page-menu-list" data-page-menu-toggle><span class="page-menu-icon" aria-hidden="true"></span>Menú</button>
+      <div class="page-menu-list" id="page-menu-list" hidden>
+        <a href="index.html">Inicio</a>
+        <a href="index.html#historia">Historia</a>
+        <a href="socios.html">Socios</a>
+        <a href="futbol-infantil.html">Fútbol infantil</a>
+        <a href="futbol-femenino.html">Fútbol femenino</a>
+        <a href="arqueria.html">Arquería</a>
+        <a href="taekwondo.html">Taekwondo</a>
+        <a href="pileta.html">Pileta</a>
+        <a href="turnos.html">Alquiler de canchas</a>
+        <a href="tienda.html">Tienda</a>
+        <a href="index.html#telefonos">Teléfonos útiles</a>
+        <a href="directivos.html" aria-current="page">Directivos</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="detail-page socios-page">
+    <div class="detail-breadcrumb"><a href="index.html">Inicio</a> / Panel de directivos</div>
+    <div class="section-kicker directivos-kicker">CLUB ROCA · DIRECTIVOS</div>
+    <h1 class="directivos-titulo">Panel de directivos</h1>
+    <div class="socios-app" data-socios-app="directivos">
+      <!-- Carnets: plantillas del club (1134×738) con la foto y los datos encima.
+           Se copian en la ficha de cada socio (socios.js). Son las mismas que en socios.html. -->
+      <svg class="carnet-defs" aria-hidden="true" focusable="false" width="0" height="0">
+        <defs>
+          <filter id="carnet-difuminado" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
+          <mask id="carnet-mascara-foto" maskUnits="userSpaceOnUse" x="0" y="0" width="1134" height="738">
+            <rect x="62" y="266" width="408" height="408" rx="6" fill="#fff" filter="url(#carnet-difuminado)"/>
+          </mask>
+        </defs>
+      </svg>
+      <template data-plantilla-carnets>
+        <div class="carnets">
+          <div class="carnets-acciones"><button class="socios-link" type="button" data-imprimir>Imprimir / guardar PDF</button></div>
+          <figure class="carnet-item" data-tipo="socio">
+            <svg class="carnet" viewBox="0 0 1134 738" role="img" aria-label="Carnet de socio">
+              <image href="fotos/carnet-plantilla.png" width="1134" height="738"/>
+              <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
+              <g class="carnet-valores">
+                <text x="687" y="316" data-carnet-categoria data-max="420"></text>
+                <text x="610" y="374" data-carnet-numero data-max="480"></text>
+                <text x="653" y="431" data-carnet-nombre data-max="460"></text>
+              </g>
+            </svg>
+            <figcaption><button class="socios-link" type="button" data-descargar>Descargar imagen</button></figcaption>
+          </figure>
+          <figure class="carnet-item" data-tipo="jugador" hidden>
+            <svg class="carnet" viewBox="0 0 1134 738" role="img" aria-label="Carnet de jugador">
+              <image href="fotos/carnet-jugador-plantilla.png" width="1134" height="738"/>
+              <image data-carnet-foto x="44" y="250" width="444" height="444" preserveAspectRatio="xMidYMid slice" mask="url(#carnet-mascara-foto)"/>
+              <g class="carnet-valores carnet-valores-jugador">
+                <text x="542" y="288" class="carnet-disciplina" data-jugador-disciplina data-max="470"></text>
+                <text x="543" y="346" data-jugador-nombre data-max="470"></text>
+                <text x="542" y="403" data-jugador-dni data-max="470"></text>
+                <text x="543" y="461" data-jugador-nacimiento data-max="470"></text>
+              </g>
+            </svg>
+            <figcaption><button class="socios-link" type="button" data-descargar>Descargar imagen</button></figcaption>
+          </figure>
+        </div>
+      </template>
+
+      <p class="socios-cargando" data-view="cargando">Cargando…</p>
+
+      <section class="socios-box" data-view="sin-configurar" hidden>
+        <h2>El panel todavía no está disponible</h2>
+        <p>Falta conectar la página con la base de datos del club.</p>
+      </section>
+
+      <!-- Ingreso -->
+      <section class="socios-box socios-acceso" data-view="acceso" hidden>
+        <form class="socios-form" data-form="ingresar" novalidate>
+          <h2>Ingresá</h2>
+          <label>DNI<input name="dni" inputmode="numeric" autocomplete="username" placeholder="Sin puntos" required></label>
+          <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Ingresar</button>
+          <p class="socios-ayuda">Entrá con el mismo DNI y contraseña de tu cuenta de socio. Después te pide el código del celular.</p>
+        </form>
+      </section>
+
+      <!-- Primer ingreso: cambiar la contraseña que dio el club -->
+      <section class="socios-box socios-acceso" data-view="clave-inicial" hidden>
+        <form class="socios-form" data-form="clave-inicial" novalidate>
+          <h2>Elegí tu contraseña</h2>
+          <p class="socios-ayuda">La que usaste para entrar es provisoria. Para cuidar tus datos, elegí una nueva que solo sepas vos. No uses tu DNI.</p>
+          <label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>Repetir contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Guardar y entrar</button>
+          <button class="socios-link" type="button" data-salir>Cerrar sesión</button>
+        </form>
+      </section>
+
+      <!-- Directivos: segundo paso para ingresar (código de una app del celular) -->
+      <section class="socios-box socios-acceso" data-view="paso-codigo" hidden>
+        <form class="socios-form" data-form="paso-codigo" novalidate>
+          <h2>Código del celular</h2>
+          <p class="socios-ayuda">Abrí la app de códigos de tu celular y escribí los 6 números que aparecen en «Club Roca».</p>
+          <label>Código<input class="socios-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Ingresar</button>
+          <p class="socios-ayuda">¿Perdiste o cambiaste el celular? Pedile a quien administra la página que reinicie tu código.</p>
+          <div class="socios-otras">
+            <a class="socios-link" href="socios.html">Ir a mi cuenta de socio</a>
+            <button class="socios-link" type="button" data-salir>Cerrar sesión</button>
+          </div>
+        </form>
+      </section>
+      <section class="socios-box socios-acceso" data-view="paso-activar" hidden>
+        <form class="socios-form" data-form="paso-activar" novalidate>
+          <h2>Activá el segundo paso</h2>
+          <p class="socios-ayuda">Los directivos ven los datos de todos los socios. Por eso, además de la contraseña, necesitan un código que aparece en su celular.</p>
+          <ol class="socios-pasos">
+            <li>Instalá en tu celular <strong>Google Authenticator</strong> (o Microsoft Authenticator).</li>
+            <li>En la app, tocá <strong>+</strong> y escaneá este código:
+              <img class="socios-qr" alt="Código QR para la app de códigos" width="190" height="190" data-qr>
+              <span class="socios-ayuda">¿Estás en el mismo celular? <a data-qr-enlace>Abrilo en la app</a> o elegí «Ingresar clave» y pegá: <code data-qr-clave></code></span>
+            </li>
+            <li>Escribí los 6 números que muestra la app.</li>
+          </ol>
+          <label>Código<input class="socios-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label>
+          <p class="socios-error" role="alert" data-error></p>
+          <button class="socios-submit" type="submit">Activar e ingresar</button>
+          <div class="socios-otras">
+            <a class="socios-link" href="socios.html">Más tarde (ir a mi cuenta de socio)</a>
+            <button class="socios-link" type="button" data-salir>Cerrar sesión</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="socios-box socios-acceso" data-view="no-directivo" hidden>
+        <h2>No se puede abrir el panel</h2>
+        <p data-no-directivo></p>
+        <div class="socios-otras">
+          <a class="socios-link" href="socios.html">Ir a mi cuenta de socio</a>
+          <button class="socios-link" type="button" data-salir>Cerrar sesión</button>
+        </div>
+      </section>
+
+      <!-- Panel -->
+      <section class="socios-panel" data-view="panel" hidden>
+        <div class="socios-saludo">
+          <div>
+            <div class="section-kicker">MI CUENTA</div>
+            <h2 data-saludo></h2>
+            <p data-estado-texto></p>
+          </div>
+          <div class="socios-cuenta">
+            <details class="socios-clave">
+              <summary>Cambiar contraseña</summary>
+              <form class="socios-form" data-form="clave" novalidate>
+                <label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+                <label>Repetir contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>
+                <p class="socios-error" role="alert" data-error></p>
+                <p class="socios-ok" role="status" data-clave-ok hidden>Listo, la contraseña se cambió.</p>
+                <button class="socios-submit" type="submit">Guardar</button>
+              </form>
+            </details>
+            <button class="socios-salir" type="button" data-salir>Cerrar sesión</button>
+          </div>
+        </div>
+
+        <!-- Solo se ve si la cuenta es de un directivo (ver socios-directivos.js) -->
+        <section class="socios-box directivos" data-directivos hidden>
+          <div class="socios-tabs directivos-tabs" role="tablist" aria-label="Panel de directivos">
+            <button type="button" role="tab" id="dtab-revisar" aria-controls="dpanel-revisar" aria-selected="true" data-dtab="revisar">Para revisar <span class="directivos-contador" data-contador></span></button>
+            <button type="button" role="tab" id="dtab-buscar" aria-controls="dpanel-buscar" aria-selected="false" data-dtab="buscar" tabindex="-1">Buscar socio</button>
+            <button type="button" role="tab" id="dtab-cargar" aria-controls="dpanel-cargar" aria-selected="false" data-dtab="cargar" tabindex="-1">Cargar socio</button>
+            <button type="button" role="tab" id="dtab-turnos" aria-controls="dpanel-turnos" aria-selected="false" data-dtab="turnos" tabindex="-1">Turnos <span class="directivos-contador" data-turnos-contador></span></button>
+            <button type="button" role="tab" id="dtab-libro" aria-controls="dpanel-libro" aria-selected="false" data-dtab="libro" tabindex="-1">Libro contable</button>
+            <button type="button" role="tab" id="dtab-actividad" aria-controls="dpanel-actividad" aria-selected="false" data-dtab="actividad" tabindex="-1">Actividad</button>
+          </div>
+
+          <div id="dpanel-revisar" role="tabpanel" aria-labelledby="dtab-revisar" data-dpanel="revisar">
+            <h3 class="socios-subtitulo">Solicitudes de alta</h3>
+            <ul class="directivos-lista" data-altas></ul>
+            <h3 class="socios-subtitulo">Pagos por revisar</h3>
+            <ul class="directivos-lista" data-pagos-revisar></ul>
+          </div>
+
+          <div id="dpanel-buscar" role="tabpanel" aria-labelledby="dtab-buscar" data-dpanel="buscar" hidden>
+            <form class="directivos-busqueda" data-form="buscar" role="search">
+              <label class="visually-hidden" for="buscar-socio">DNI, apellido, nombre o «todos»</label>
+              <input id="buscar-socio" name="q" type="search" placeholder="DNI, apellido, nombre o «todos»" autocomplete="off">
+              <button class="socios-submit" type="submit">Buscar</button>
+            </form>
+            <ul class="directivos-lista" data-resultados></ul>
+            <div class="directivos-ficha" data-ficha hidden></div>
+          </div>
+
+          <div id="dpanel-cargar" role="tabpanel" aria-labelledby="dtab-cargar" data-dpanel="cargar" hidden>
+            <p class="socios-ayuda">Para socios que no tienen cuenta. Queda dado de alta y aprobado. Pasale el DNI y la contraseña inicial: con eso entra y la página le pide elegir una propia.</p>
+            <form class="socios-form" data-form="cargar" novalidate>
+              <div class="socios-form-grid">
+                <label>Nombre<input name="nombre" maxlength="60" required></label>
+                <label>Apellido<input name="apellido" maxlength="60" required></label>
+                <label>DNI<input name="dni" inputmode="numeric" placeholder="Sin puntos" required></label>
+                <label>Fecha de nacimiento<input name="fecha_nacimiento" type="date" required></label>
+                <label>Teléfono<input name="telefono" type="tel" maxlength="30" placeholder="Opcional"></label>
+                <label>N.º de carnet<input name="numero_carnet" maxlength="20" placeholder="Ej. 962/3 (opcional)"></label>
+                <fieldset class="socios-disciplina">
+                  <legend>Juega en (vacío = solo socio)</legend>
+                  <div class="socios-disciplinas">
+                    <label><input type="checkbox" name="disciplinas" value="futbol-infantil"> Fútbol infantil</label>
+                    <label><input type="checkbox" name="disciplinas" value="futbol-femenino"> Fútbol femenino</label>
+                    <label><input type="checkbox" name="disciplinas" value="arqueria"> Arquería</label>
+                    <label><input type="checkbox" name="disciplinas" value="taekwondo"> Taekwondo</label>
+                  </div>
+                </fieldset>
+                <label>Contraseña inicial<input name="password" required minlength="8" autocomplete="off"></label>
+              </div>
+              <div class="socios-foto">
+                <div class="socios-foto-marco"><img alt="Vista previa de la foto" data-cargar-foto-previa hidden><span data-cargar-foto-vacio>Foto</span></div>
+                <div>
+                  <h3>Foto para el carnet</h3>
+                  <p class="socios-ayuda">De frente y con fondo liso. Si no la tenés ahora, la podés agregar después desde "Buscar socio".</p>
+                  <label class="socios-archivo">Elegir o sacar foto<input name="foto" type="file" accept="image/*"></label>
+                </div>
+              </div>
+              <p class="socios-error" role="alert" data-error></p>
+              <p class="socios-ok" role="status" data-cargar-ok hidden></p>
+              <button class="socios-submit" type="submit">Cargar socio</button>
+            </form>
+          </div>
+
+          <div id="dpanel-turnos" role="tabpanel" aria-labelledby="dtab-turnos" data-dpanel="turnos" hidden>
+            <h3 class="socios-subtitulo">Reservas por revisar</h3>
+            <ul class="directivos-lista" data-turnos-revisar></ul>
+            <h3 class="socios-subtitulo">Agenda</h3>
+            <form class="directivos-registrar" data-form="turnos-agenda">
+              <label>Desde<input name="desde" type="date" required></label>
+              <label>Hasta<input name="hasta" type="date" required></label>
+              <button class="socios-submit" type="submit">Ver</button>
+            </form>
+            <ul class="directivos-lista" data-turnos-agenda></ul>
+            <h3 class="socios-subtitulo">Agregar turnos</h3>
+            <form class="socios-form" data-form="turnos-agregar" novalidate>
+              <p class="socios-ayuda">Carga todos los turnos de una vez, para los días y horas que elijas. Dejá afuera los horarios de entrenamiento: todo lo que cargues se puede reservar desde la página.</p>
+              <div class="socios-form-grid">
+                <label>Cancha<select name="cancha"></select></label>
+                <label>Duración de cada turno<select name="minutos"><option value="60">1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select></label>
+                <label>Desde el día<input name="fecha_desde" type="date" required></label>
+                <label>Hasta el día<input name="fecha_hasta" type="date" required></label>
+                <label>Primer turno empieza<input name="hora_desde" type="time" value="18:00" required></label>
+                <label>Último turno termina<input name="hora_hasta" type="time" value="23:00" required></label>
+              </div>
+              <fieldset class="socios-disciplina">
+                <legend>Días de la semana</legend>
+                <div class="socios-disciplinas">
+                  <label><input type="checkbox" name="dias" value="1" checked> Lunes</label>
+                  <label><input type="checkbox" name="dias" value="2" checked> Martes</label>
+                  <label><input type="checkbox" name="dias" value="3" checked> Miércoles</label>
+                  <label><input type="checkbox" name="dias" value="4" checked> Jueves</label>
+                  <label><input type="checkbox" name="dias" value="5" checked> Viernes</label>
+                  <label><input type="checkbox" name="dias" value="6" checked> Sábado</label>
+                  <label><input type="checkbox" name="dias" value="7" checked> Domingo</label>
+                </div>
+              </fieldset>
+              <p class="socios-error" role="alert" data-error></p>
+              <p class="socios-ok" role="status" data-ok hidden></p>
+              <button class="socios-submit" type="submit">Agregar turnos</button>
+            </form>
+            <h3 class="socios-subtitulo">Valores</h3>
+            <form class="socios-form" data-form="turnos-valores" novalidate>
+              <div class="socios-form" data-turnos-valores></div>
+              <p class="socios-error" role="alert" data-error></p>
+              <p class="socios-ok" role="status" data-ok hidden></p>
+              <button class="socios-submit" type="submit">Guardar valores</button>
+            </form>
+          </div>
+
+          <div id="dpanel-libro" role="tabpanel" aria-labelledby="dtab-libro" data-dpanel="libro" hidden>
+            <p class="socios-ayuda">Cada pago aprobado se anota solo, con la fecha en que se aprobó, y separado por mes (el de la cuota o el del turno de cancha) y por tipo: cuota social, cuota actividad o alquiler de cancha. Las fechas de abajo son las de aprobación. Si se elimina un pago, se agrega un renglón de anulación: nada se borra.</p>
+            <form class="directivos-registrar libro-filtro" data-form="libro">
+              <label>Desde<input name="desde" type="date" required></label>
+              <label>Hasta<input name="hasta" type="date" required></label>
+              <button class="socios-submit" type="submit">Ver</button>
+              <button class="directivos-aprobar libro-excel" type="button" data-libro-excel disabled>Descargar Excel</button>
+            </form>
+            <div class="libro-resumen libro-tipos" data-libro-tipos></div>
+            <div class="libro-resumen" data-libro-resumen></div>
+            <p class="socios-ayuda" role="status" data-libro-estado></p>
+            <div class="libro-marco" data-libro-marco tabindex="0" role="region" aria-label="Renglones del libro contable" hidden>
+              <table class="libro">
+                <thead><tr><th scope="col">N.º</th><th scope="col">Fecha</th><th scope="col">Socio</th><th scope="col">DNI</th><th scope="col">Concepto</th><th scope="col">Importe</th><th scope="col">Quién pagó</th><th scope="col">Medio</th><th scope="col">N.º de comprobante</th><th scope="col">Fecha del pago</th><th scope="col">Registró</th></tr></thead>
+                <tbody data-libro-filas></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="dpanel-actividad" role="tabpanel" aria-labelledby="dtab-actividad" data-dpanel="actividad" hidden>
+            <p class="socios-ayuda">Los últimos 100 cambios hechos por los directivos. Se anotan solos y nadie los puede borrar desde la página.</p>
+            <ul class="directivos-lista directivos-actividad" data-actividad></ul>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="index.html"><img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="46" height="46"><span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span></a>
+    <span>Un lugar para encontrarnos.</span>
+    <a href="index.html">Volver al inicio ↑</a>
+  </footer>
+</body>
+</html>

@@ -1,5 +1,5 @@
 (() => {
-  // Panel de directivos: aprobar altas y pagos, buscar y editar socios, registrar pagos
+  // Panel de directivos (directivos.html): aprobar altas y pagos, buscar y editar socios, registrar pagos
   // y cargar socios nuevos. Solo se muestra a las cuentas que están en la tabla "directivos";
   // los permisos los controla la base (supabase/setup.sql), no esta página.
   const C = window.ClubRocaSocios;

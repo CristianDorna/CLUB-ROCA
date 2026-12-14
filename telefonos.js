@@ -15,5 +15,6 @@ window.CLUB_ROCA_TELEFONOS = [
   { nombre: "Taekwondo", detalle: "Clases de 4 a 16 años.", whatsapp: "11 3853-2207", mensaje: "¡Hola! Quiero consultar por las clases de taekwondo en el Club Roca." },
   { nombre: "Pileta", detalle: "Carnets, valores y entradas.", whatsapp: "11 0000-0005", mensaje: "¡Hola! Quiero consultar por la pileta del Club Roca." },
   { nombre: "Alquiler de cancha", detalle: "Turnos y valores.", whatsapp: "11 0000-0006", mensaje: "¡Hola! Quiero consultar por el alquiler de la cancha del Club Roca." },
-  { nombre: "Alquiler quincho y salón", detalle: "Alquiler para eventos.", whatsapp: "11 0000-0007", mensaje: "¡Hola! Quiero consultar por el alquiler del quincho del Club Roca." }
+  { nombre: "Alquiler quincho y salón", detalle: "Alquiler para eventos.", whatsapp: "11 0000-0007", mensaje: "¡Hola! Quiero consultar por el alquiler del quincho del Club Roca." },
+  { nombre: "Buffet Club Roca", detalle: "Consultas y pedidos.", whatsapp: "11 0000-0008", mensaje: "¡Hola! Quiero hacer una consulta al buffet del Club Roca." }
 ];

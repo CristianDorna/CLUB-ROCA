@@ -268,7 +268,12 @@
     if (!video.muted && video.paused) video.play().catch(() => {});
     pintarSonido();
   });
-  video.addEventListener("volumechange", pintarSonido);
+  let silenciado = video.muted;
+  video.addEventListener("volumechange", () => {
+    if (silenciado === video.muted) return; // la transición del final también mueve el volumen
+    silenciado = video.muted;
+    pintarSonido();
+  });
   pintarSonido();
   const pintar = () => {
     const pausado = video.paused;
@@ -287,6 +292,29 @@
   });
   video.addEventListener("play", pintar);
   video.addEventListener("pause", pintar);
+
+  // Antes de terminar, el video se funde con el azul del fondo (y baja el sonido) y vuelve a
+  // aparecer desde el principio, en lugar de cortar de golpe (ver .hero-video-fundido en styles.css).
+  const FUNDIDO = 1.5; // segundos; el mismo valor que la transición de .hero-video
+  let fundido = false;
+  let cambioVolumen;
+  const fundir = activo => {
+    if (fundido === activo) return;
+    fundido = activo;
+    video.classList.toggle("hero-video-fundido", activo);
+    const desde = video.volume;
+    const hasta = activo ? 0 : 1;
+    const inicio = performance.now();
+    clearInterval(cambioVolumen);
+    cambioVolumen = setInterval(() => {
+      const avance = Math.min((performance.now() - inicio) / (FUNDIDO * 1000), 1);
+      video.volume = desde + (hasta - desde) * avance;
+      if (avance === 1) clearInterval(cambioVolumen);
+    }, 50);
+  };
+  // Con margen: este aviso llega unas 4 veces por segundo.
+  video.addEventListener("timeupdate", () => fundir(!video.paused && video.duration - video.currentTime < FUNDIDO + .3));
+  video.addEventListener("pause", () => fundir(false)); // si se pausa justo ahí, que no quede el fondo vacío
 
   // A los 5 segundos de video los textos se van como un tren (ver .hero-vagon en styles.css).
   // Vuelven si se pausa el video, se mueve el mouse o se toca la pantalla.

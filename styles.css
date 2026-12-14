@@ -85,7 +85,9 @@ img { display: block; max-width: 100%; }
 
 /* Portada con video de fondo */
 .hero-con-video { min-height: max(610px, calc(100svh - var(--alto-encabezado, 82px))); }
-.hero-video { object-fit: cover; object-position: center; }
+.hero-video { object-fit: cover; object-position: center; transition: opacity 1.5s ease-in-out; }
+/* Al terminar se funde con el azul del fondo y vuelve a empezar (lo pone y lo saca app.js). */
+.hero-video-fundido { opacity: 0; }
 /* Degradé con los colores del club: azul arriba y detrás del texto, rojo abajo. */
 .hero-con-video .hero-shade { background: linear-gradient(180deg, rgba(16, 31, 77, .82) 0%, rgba(16, 31, 77, .68) 45%, rgba(38, 61, 186, .6) 68%, rgba(223, 48, 43, .78) 100%); }
 .hero-con-video .hero-content { text-align: center; }

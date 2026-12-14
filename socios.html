@@ -24,6 +24,7 @@
   <script src="socios-config.js" defer></script>
   <script src="socios.js" defer></script>
   <script src="socios-directivos.js" defer></script>
+  <script src="socios-libro.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -228,6 +229,7 @@
             <button type="button" role="tab" id="dtab-revisar" aria-controls="dpanel-revisar" aria-selected="true" data-dtab="revisar">Para revisar <span class="directivos-contador" data-contador></span></button>
             <button type="button" role="tab" id="dtab-buscar" aria-controls="dpanel-buscar" aria-selected="false" data-dtab="buscar" tabindex="-1">Buscar socio</button>
             <button type="button" role="tab" id="dtab-cargar" aria-controls="dpanel-cargar" aria-selected="false" data-dtab="cargar" tabindex="-1">Cargar socio</button>
+            <button type="button" role="tab" id="dtab-libro" aria-controls="dpanel-libro" aria-selected="false" data-dtab="libro" tabindex="-1">Libro contable</button>
             <button type="button" role="tab" id="dtab-actividad" aria-controls="dpanel-actividad" aria-selected="false" data-dtab="actividad" tabindex="-1">Actividad</button>
           </div>
 
@@ -281,6 +283,24 @@
               <p class="socios-ok" role="status" data-cargar-ok hidden></p>
               <button class="socios-submit" type="submit">Cargar socio</button>
             </form>
+          </div>
+
+          <div id="dpanel-libro" role="tabpanel" aria-labelledby="dtab-libro" data-dpanel="libro" hidden>
+            <p class="socios-ayuda">Cada pago aprobado se anota solo, con la fecha en que se aprobó, y separado por el mes de la cuota. Las fechas de abajo son las de aprobación. Si se elimina un pago, se agrega un renglón de anulación: nada se borra.</p>
+            <form class="directivos-registrar libro-filtro" data-form="libro">
+              <label>Desde<input name="desde" type="date" required></label>
+              <label>Hasta<input name="hasta" type="date" required></label>
+              <button class="socios-submit" type="submit">Ver</button>
+              <button class="directivos-aprobar libro-excel" type="button" data-libro-excel disabled>Descargar Excel</button>
+            </form>
+            <div class="libro-resumen" data-libro-resumen></div>
+            <p class="socios-ayuda" role="status" data-libro-estado></p>
+            <div class="libro-marco" data-libro-marco tabindex="0" role="region" aria-label="Renglones del libro contable" hidden>
+              <table class="libro">
+                <thead><tr><th scope="col">N.º</th><th scope="col">Fecha</th><th scope="col">Socio</th><th scope="col">DNI</th><th scope="col">Concepto</th><th scope="col">Importe</th><th scope="col">Quién pagó</th><th scope="col">Medio</th><th scope="col">N.º de comprobante</th><th scope="col">Fecha del pago</th><th scope="col">Registró</th></tr></thead>
+                <tbody data-libro-filas></tbody>
+              </table>
+            </div>
           </div>
 
           <div id="dpanel-actividad" role="tabpanel" aria-labelledby="dtab-actividad" data-dpanel="actividad" hidden>
@@ -353,9 +373,12 @@
               <div><small>BANCO</small><strong data-banco></strong></div>
               <div><small>MONTO</small><strong data-monto></strong></div>
             </div>
-            <p class="socios-ayuda">Hacé la transferencia y subí el comprobante. El club lo revisa y marca la cuota como pagada.</p>
+            <p class="socios-ayuda">Hacé la transferencia, completá los datos y subí el comprobante. El club lo revisa y marca la cuota como pagada. Si pagás en efectivo, hacelo en la secretaría: lo registra el club.</p>
             <form class="socios-form socios-form-pago" data-form="pago" novalidate>
               <label>Mes que pagás<input name="periodo" type="month" required></label>
+              <label>Fecha de la transferencia<input name="fecha_pago" type="date" required></label>
+              <label>N.º de comprobante<input name="numero_comprobante" maxlength="40" autocomplete="off" placeholder="Figura en el comprobante" required></label>
+              <label>Nombre y apellido de quien pagó<input name="pagador" maxlength="120" required></label>
               <label class="socios-archivo">Subir comprobante<input name="comprobante" type="file" accept="image/*,application/pdf" required></label>
               <span class="socios-archivo-nombre" data-comprobante-nombre></span>
               <p class="socios-error" role="alert" data-error></p>

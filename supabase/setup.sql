@@ -253,6 +253,18 @@ create table if not exists public.pagos (
 );
 -- Sin comprobante = pago registrado por el club (efectivo en la secretaría, etc.).
 alter table public.pagos alter column comprobante_path drop not null;
+-- Datos para el libro contable: cómo se pagó, número de la transferencia, quién pagó y qué día.
+-- Los pagos viejos con comprobante son transferencias; los que no tienen quedan "sin especificar".
+alter table public.pagos add column if not exists medio text;
+alter table public.pagos add column if not exists numero_comprobante text;
+alter table public.pagos add column if not exists pagador text;
+alter table public.pagos add column if not exists fecha_pago date;
+alter table public.pagos alter column fecha_pago set default (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+alter table public.pagos drop constraint if exists pagos_datos_validos;
+alter table public.pagos add constraint pagos_datos_validos
+  check (medio in ('efectivo', 'transferencia') and length(numero_comprobante) <= 40 and length(pagador) <= 120);
+drop trigger if exists revisar_pago on public.pagos;  -- se vuelve a crear más abajo
+update public.pagos set medio = 'transferencia' where medio is null and comprobante_path is not null;
 create unique index if not exists pagos_un_pago_por_mes
   on public.pagos (socio_id, periodo) where estado <> 'rechazado';
 
@@ -274,7 +286,7 @@ drop policy if exists "directivos aprueban pagos" on public.pagos;
 create policy "directivos aprueban pagos" on public.pagos
   for update to authenticated
   using ((select public.es_directivo())) with check ((select public.es_directivo()));
-grant update (estado) on public.pagos to authenticated;
+grant update (estado, medio, numero_comprobante, pagador, fecha_pago) on public.pagos to authenticated;
 -- Los directivos pueden borrar un pago cargado o aprobado por error.
 drop policy if exists "directivos borran pagos" on public.pagos;
 create policy "directivos borran pagos" on public.pagos
@@ -286,6 +298,7 @@ create or replace function public.preparar_pago()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   s public.socios;
+  hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
 begin
   -- Cargado por el club (panel de Supabase o un directivo): se respeta lo que pone.
   if auth.uid() is null or public.es_directivo() then
@@ -310,6 +323,13 @@ begin
   if new.monto = 0 then
     raise exception 'Tu categoría no paga cuota';
   end if;
+  new.medio := 'transferencia';   -- el efectivo lo registra el club
+  if coalesce(trim(new.numero_comprobante), '') = '' then
+    raise exception 'Falta el número de comprobante de la transferencia';
+  end if;
+  if new.fecha_pago is null or new.fecha_pago > hoy or new.fecha_pago < hoy - interval '13 months' then
+    raise exception 'La fecha del pago no es válida';
+  end if;
   if new.comprobante_path is null or split_part(new.comprobante_path, '/', 1) <> s.id::text then
     raise exception 'Comprobante inválido';
   end if;
@@ -330,16 +350,62 @@ create trigger antes_de_informar_pago
   before insert on public.pagos
   for each row execute function public.preparar_pago();
 
+-- Antes de guardar: completa quién pagó y no deja aprobar un pago sin los datos para el libro contable.
+-- Un pago ya aprobado no se modifica: se elimina (queda anotada la anulación) y se registra de nuevo.
+create or replace function public.revisar_pago()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and old.estado = 'aprobado' and new.estado = 'aprobado' then
+    if (new.socio_id, new.periodo, new.monto, new.medio, new.numero_comprobante, new.pagador, new.fecha_pago)
+       is distinct from
+       (old.socio_id, old.periodo, old.monto, old.medio, old.numero_comprobante, old.pagador, old.fecha_pago) then
+      raise exception 'Ese pago ya está en el libro contable: eliminalo y registralo de nuevo';
+    end if;
+    return new;
+  end if;
+  new.numero_comprobante := nullif(trim(new.numero_comprobante), '');
+  new.pagador := nullif(trim(new.pagador), '');
+  if length(new.numero_comprobante) > 40 then
+    raise exception 'El número de comprobante es demasiado largo (máximo 40)';
+  end if;
+  if length(new.pagador) > 120 then
+    raise exception 'El nombre de quien pagó es demasiado largo (máximo 120)';
+  end if;
+  if new.pagador is null then
+    select initcap(s.nombre || ' ' || s.apellido) into new.pagador from public.socios s where s.id = new.socio_id;
+  end if;
+  if new.medio = 'efectivo' then
+    new.numero_comprobante := null;
+  end if;
+  if new.estado = 'aprobado' then
+    if new.medio is null then
+      raise exception 'Elegí el medio de pago: efectivo o transferencia';
+    end if;
+    if new.medio = 'transferencia' and new.numero_comprobante is null then
+      raise exception 'Falta el número de comprobante de la transferencia';
+    end if;
+  end if;
+  return new;
+end
+$$;
+create trigger revisar_pago
+  before insert or update on public.pagos
+  for each row execute function public.revisar_pago();
+
 -- ---------- Para la secretaría: registrar un pago hecho en el club ----------
 -- En el SQL Editor, cambiando el DNI y el mes (año-mes):
---   select public.registrar_pago('54724831', '2026-12');
+--   select public.registrar_pago('54724831', '2026-12', 'efectivo');
+--   select public.registrar_pago('54724831', '2026-12', 'transferencia', 'NÚMERO DE COMPROBANTE', 'Quién pagó');
 -- Queda aprobado. Si el socio ya había subido un comprobante para ese mes,
 -- ese pago se marca como aprobado.
-create or replace function public.registrar_pago(dni text, periodo text)
+drop function if exists public.registrar_pago(text, text);
+create or replace function public.registrar_pago(dni text, periodo text, medio text, numero_comprobante text default null,
+                                                 pagador text default null, fecha_pago date default null)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
   s public.socios;
   existente public.pagos;
+  hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
 begin
   if auth.uid() is not null and not public.es_directivo() then
     raise exception 'Solo los directivos pueden registrar pagos';
@@ -351,21 +417,36 @@ begin
   if registrar_pago.periodo !~ '^\d{4}-(0[1-9]|1[0-2])$' then
     raise exception 'El mes tiene que ser año-mes, por ejemplo 2026-12';
   end if;
+  if registrar_pago.medio is null or registrar_pago.medio not in ('efectivo', 'transferencia') then
+    raise exception 'Elegí el medio de pago: efectivo o transferencia';
+  end if;
+  if registrar_pago.fecha_pago > hoy then
+    raise exception 'La fecha del pago no es válida';
+  end if;
   select * into existente from public.pagos p
    where p.socio_id = s.id and p.periodo = registrar_pago.periodo and p.estado <> 'rechazado';
   if existente.id is not null then
-    update public.pagos set estado = 'aprobado' where id = existente.id;
+    if existente.estado = 'aprobado' then
+      raise exception 'Ya hay un pago aprobado para ese mes';
+    end if;
+    update public.pagos p
+       set estado = 'aprobado', medio = registrar_pago.medio,
+           numero_comprobante = coalesce(nullif(trim(registrar_pago.numero_comprobante), ''), p.numero_comprobante),
+           pagador = coalesce(nullif(trim(registrar_pago.pagador), ''), p.pagador),
+           fecha_pago = coalesce(registrar_pago.fecha_pago, p.fecha_pago, hoy)
+     where p.id = existente.id;
     return format('Aprobado el pago informado por %s %s para %s ($%s)', initcap(s.nombre), initcap(s.apellido), registrar_pago.periodo, existente.monto);
   end if;
-  insert into public.pagos (socio_id, periodo, monto, comprobante_path, estado)
-  values (s.id, registrar_pago.periodo, public.cuota_mensual(s.fecha_nacimiento, s.disciplinas), null, 'aprobado');
+  insert into public.pagos (socio_id, periodo, monto, comprobante_path, estado, medio, numero_comprobante, pagador, fecha_pago)
+  values (s.id, registrar_pago.periodo, public.cuota_mensual(s.fecha_nacimiento, s.disciplinas), null, 'aprobado',
+          registrar_pago.medio, registrar_pago.numero_comprobante, registrar_pago.pagador, coalesce(registrar_pago.fecha_pago, hoy));
   return format('Registrado el pago de %s %s para %s ($%s)', initcap(s.nombre), initcap(s.apellido), registrar_pago.periodo,
                 public.cuota_mensual(s.fecha_nacimiento, s.disciplinas));
 end
 $$;
 -- Desde el panel de Supabase o desde la página por un directivo (lo controla la función).
-revoke execute on function public.registrar_pago(text, text) from public, anon;
-grant execute on function public.registrar_pago(text, text) to authenticated;
+revoke execute on function public.registrar_pago(text, text, text, text, text, date) from public, anon;
+grant execute on function public.registrar_pago(text, text, text, text, text, date) to authenticated;
 
 -- Eliminar un socio (solo directivos): borra su cuenta y con ella su ficha y sus pagos.
 -- Las fotos y comprobantes los borra la página antes, con la API de Storage.
@@ -595,6 +676,96 @@ create trigger anotar_cambios_directivo
   after insert or delete on public.directivos
   for each row execute function public.anotar_directivo();
 
+-- ---------- Libro contable ----------
+-- Un renglón por cada pago aprobado. Lo escribe la base sola y desde la página nadie lo puede
+-- cambiar ni borrar: si se elimina o se rechaza un pago aprobado, se agrega un renglón de
+-- anulación con el importe en negativo. Guarda una copia de los datos del socio, así el
+-- renglón queda aunque después se elimine al socio.
+create table if not exists public.libro_contable (
+  id bigint generated always as identity primary key,
+  fecha date not null default (now() at time zone 'America/Argentina/Buenos_Aires')::date,  -- día en que se anotó
+  tipo text not null check (tipo in ('ingreso', 'anulacion')),
+  pago_id bigint not null,
+  socio_id uuid,
+  apellido text not null,
+  nombre text not null,
+  dni text not null,
+  numero_carnet text,
+  concepto text not null,
+  periodo text not null,
+  pagador text,
+  medio text,                -- vacío = pago viejo, sin especificar
+  numero_comprobante text,
+  fecha_pago date,
+  monto integer not null,
+  registro text not null     -- quién lo aprobó o lo anuló
+);
+create index if not exists libro_contable_por_fecha on public.libro_contable (fecha, id);
+create index if not exists libro_contable_por_pago on public.libro_contable (pago_id);
+alter table public.libro_contable enable row level security;
+revoke all on public.libro_contable from anon, authenticated;
+grant select on public.libro_contable to authenticated;
+drop policy if exists "directivos ven libro contable" on public.libro_contable;
+create policy "directivos ven libro contable" on public.libro_contable
+  for select to authenticated using ((select public.es_directivo()));
+
+create or replace function public.asentar_pago()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  s public.socios;
+  ultimo public.libro_contable;
+  quien text := 'Panel de Supabase';
+  antes boolean := false;
+  ahora boolean := false;
+begin
+  if tg_op <> 'INSERT' then antes := old.estado = 'aprobado'; end if;
+  if tg_op <> 'DELETE' then ahora := new.estado = 'aprobado'; end if;
+  if antes = ahora then
+    return null;
+  end if;
+  if auth.uid() is not null then
+    select initcap(a.apellido || ' ' || a.nombre) into quien from public.socios a where a.id = auth.uid();
+    quien := coalesce(quien, 'Directivo');
+  end if;
+  if ahora then
+    select * into s from public.socios where id = new.socio_id;
+    insert into public.libro_contable (tipo, pago_id, socio_id, apellido, nombre, dni, numero_carnet, concepto, periodo,
+                                       pagador, medio, numero_comprobante, fecha_pago, monto, registro)
+    values ('ingreso', new.id, s.id, initcap(s.apellido), initcap(s.nombre), s.dni, s.numero_carnet,
+            case when cardinality(s.disciplinas) > 0 then 'Cuota de jugador' else 'Cuota social' end, new.periodo,
+            new.pagador, new.medio, new.numero_comprobante, new.fecha_pago, new.monto, quien);
+    return null;
+  end if;
+  -- Si se está eliminando al socio, la plata igual entró: los renglones quedan como están.
+  if not exists (select 1 from public.socios where id = old.socio_id) then
+    return null;
+  end if;
+  select * into ultimo from public.libro_contable l where l.pago_id = old.id order by l.id desc limit 1;
+  if ultimo.tipo = 'ingreso' then
+    insert into public.libro_contable (tipo, pago_id, socio_id, apellido, nombre, dni, numero_carnet, concepto, periodo,
+                                       pagador, medio, numero_comprobante, fecha_pago, monto, registro)
+    values ('anulacion', ultimo.pago_id, ultimo.socio_id, ultimo.apellido, ultimo.nombre, ultimo.dni, ultimo.numero_carnet,
+            ultimo.concepto, ultimo.periodo, ultimo.pagador, ultimo.medio, ultimo.numero_comprobante, ultimo.fecha_pago,
+            -ultimo.monto, quien);
+  end if;
+  return null;
+end
+$$;
+drop trigger if exists asentar_en_libro on public.pagos;
+create trigger asentar_en_libro
+  after insert or update or delete on public.pagos
+  for each row execute function public.asentar_pago();
+
+-- Los pagos que ya estaban aprobados antes de tener el libro se pasan una sola vez.
+insert into public.libro_contable (fecha, tipo, pago_id, socio_id, apellido, nombre, dni, numero_carnet, concepto, periodo,
+                                   pagador, medio, numero_comprobante, fecha_pago, monto, registro)
+select (p.creado_at at time zone 'America/Argentina/Buenos_Aires')::date, 'ingreso', p.id, s.id, initcap(s.apellido), initcap(s.nombre),
+       s.dni, s.numero_carnet, case when cardinality(s.disciplinas) > 0 then 'Cuota de jugador' else 'Cuota social' end, p.periodo,
+       p.pagador, p.medio, p.numero_comprobante, p.fecha_pago, p.monto, 'Carga inicial'
+  from public.pagos p join public.socios s on s.id = p.socio_id
+ where p.estado = 'aprobado' and not exists (select 1 from public.libro_contable l where l.pago_id = p.id)
+ order by p.creado_at, p.id;
+
 -- ---------- Permisos para la página ----------
 -- Explícitos, así funciona aunque el proyecto no exponga las tablas nuevas
 -- automáticamente. Las políticas de arriba limitan cada socio a lo suyo.
@@ -628,7 +799,7 @@ revoke all on public.socios_resumen from anon, authenticated;
 
 -- Pagos con el nombre de quién pagó, primero los que hay que revisar.
 -- Para aprobar uno: tabla pagos → fila con ese id → estado = aprobado
--- (o en el SQL Editor: select public.registrar_pago('DNI', 'AAAA-MM');).
+-- (o en el SQL Editor: select public.registrar_pago('DNI', 'AAAA-MM', 'efectivo');).
 -- comprobante vacío = pagado en el club.
 drop view if exists public.pagos_para_revisar;
 create view public.pagos_para_revisar with (security_invoker = true) as
@@ -642,6 +813,10 @@ select
   s.dni,
   s.numero_carnet,
   array_to_string(s.disciplinas, ', ') as disciplinas,
+  p.medio,
+  p.numero_comprobante,
+  p.pagador,
+  p.fecha_pago,
   p.comprobante_path as comprobante,
   p.creado_at
 from public.pagos p

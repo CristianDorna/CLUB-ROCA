@@ -60,6 +60,7 @@
     const hoy = new Date();
     return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
   };
+  const fechaHoy = () => `${periodoActual()}-${String(new Date().getDate()).padStart(2, "0")}`;
   const nombreMes = periodo => {
     const [anio, mes] = periodo.split("-").map(Number);
     return new Date(anio, mes - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
@@ -96,10 +97,14 @@
     if (/aal2/i.test(mensaje)) return "Para cambiarla, cerrá sesión y volvé a entrar con el código del celular.";
     if (/rate limit/i.test(mensaje)) return "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo.";
     if (/pagos_un_pago_por_mes/i.test(mensaje)) return "Ya informaste un pago para ese mes.";
+    if (/^PGRST20[245]$|^42703$|^42P01$/.test(error?.code || "")) {
+      console.error(error);
+      return "Falta actualizar la base de datos del club (ejecutar supabase/setup.sql en Supabase).";
+    }
     if (/Failed to fetch|NetworkError/i.test(mensaje)) return "No hay conexión. Revisá internet y probá de nuevo.";
     if (/Database error saving new user/i.test(mensaje)) return "No pudimos crear la cuenta. Revisá los datos o consultá en la secretaría del club.";
     // Mensajes propios de supabase/setup.sql, ya escritos para el socio.
-    if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada|Solo los directivos|No hay ningún socio|El mes tiene que ser|No existe ese socio|No podés eliminar|No se puede eliminar|El nombre tiene|El apellido tiene|La fecha de nacimiento|El teléfono es|El número de carnet|El aviso es)/.test(mensaje)) return `${mensaje}.`;
+    if (/^(Primero tenés|Tu categoría|Foto inválida|Comprobante inválido|La solicitud ya fue enviada|Solo los directivos|No hay ningún socio|El mes tiene que ser|No existe ese socio|No podés eliminar|No se puede eliminar|El nombre tiene|El apellido tiene|La fecha de nacimiento|El teléfono es|El número de carnet|El aviso es|Falta el número|Elegí el medio|Ya hay un pago|Ese pago ya está|La fecha del pago|El número de comprobante|El nombre de quien)/.test(mensaje)) return `${mensaje}.`;
     if (/row-level security/i.test(mensaje)) return "No se pudo subir el archivo. Se pueden subir hasta 10 por mes: si ya llegaste, consultá en la secretaría.";
     console.error(error);
     // El detalle técnico ayuda a saber qué pasó (y a contárselo a quien arregla la página).
@@ -409,6 +414,9 @@
       $('[data-copiar="alias"]').hidden = !t.alias;
       $('[data-copiar="cbu"]').hidden = !t.cbu;
       if (!formPago.periodo.value) formPago.periodo.value = periodoActual();
+      formPago.fecha_pago.max = fechaHoy();
+      if (!formPago.fecha_pago.value) formPago.fecha_pago.value = fechaHoy();
+      if (!formPago.pagador.value) formPago.pagador.value = tipoTitulo(`${socio.nombre} ${socio.apellido}`);
     }
 
     const lista = $("[data-pagos]");
@@ -446,6 +454,12 @@
     const periodo = formPago.periodo.value;
     const archivo = formPago.comprobante.files[0];
     if (!/^\d{4}-\d{2}$/.test(periodo)) return mostrarError(formPago, "Elegí el mes que estás pagando.");
+    const fecha_pago = formPago.fecha_pago.value;
+    const numero_comprobante = formPago.numero_comprobante.value.trim();
+    const pagador = formPago.pagador.value.trim();
+    if (!fecha_pago || fecha_pago > fechaHoy()) return mostrarError(formPago, "Revisá la fecha de la transferencia.");
+    if (!numero_comprobante) return mostrarError(formPago, "Escribí el número de comprobante de la transferencia.");
+    if (!pagador) return mostrarError(formPago, "Escribí el nombre y apellido de quien pagó.");
     if (!archivo) return mostrarError(formPago, "Subí el comprobante de la transferencia.");
     if (archivo.size > 5 * 1024 * 1024) return mostrarError(formPago, "El comprobante pesa más de 5 MB. Probá con una captura de pantalla.");
     if (pagos.some(p => p.periodo === periodo && p.estado !== "rechazado")) return mostrarError(formPago, "Ya informaste un pago para ese mes.");
@@ -457,7 +471,7 @@
       const { error: errorSubida } = await sb.storage.from("comprobantes").upload(path, archivo, { contentType: archivo.type });
       if (errorSubida) throw errorSubida;
       // El monto lo calcula la base de datos según la categoría.
-      const { error } = await sb.from("pagos").insert({ periodo, monto: 0, comprobante_path: path });
+      const { error } = await sb.from("pagos").insert({ periodo, monto: 0, comprobante_path: path, medio: "transferencia", numero_comprobante, pagador, fecha_pago });
       if (error) throw error;
       formPago.reset();
       $("[data-comprobante-nombre]").textContent = "";
@@ -797,7 +811,7 @@
   });
 
   window.ClubRocaSocios = {
-    sb, config, DISCIPLINAS, CUOTA_JUGADOR, disciplinasDe, listaDisciplinas, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
+    sb, config, DISCIPLINAS, CUOTA_JUGADOR, disciplinasDe, listaDisciplinas, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, fechaHoy, nombreMes,
     limpiarDni, emailDeDni, problemaClave, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets
   };
 
@@ -825,6 +839,9 @@
         socio = null;
         pagos = [];
         window.dispatchEvent(new CustomEvent("socios:directivo", { detail: { esDirectivo: false } }));
+        formPago.reset();
+        $("[data-comprobante-nombre]").textContent = "";
+        mostrarError(formPago, "");
         formClave.reset();
         mostrarError(formClave, "");
         $("[data-clave-ok]").hidden = true;

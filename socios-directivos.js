@@ -5,7 +5,7 @@
   const C = window.ClubRocaSocios;
   const panel = document.querySelector("[data-directivos]");
   if (!C || !panel) return;
-  const { sb, config, DISCIPLINAS, disciplinasDe, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, nombreMes,
+  const { sb, config, DISCIPLINAS, disciplinasDe, pesos, edadDe, categoriaDe, cuotaDe, periodoActual, fechaHoy, nombreMes,
     limpiarDni, emailDeDni, problemaClave, mostrarError, ocupado, traducirError, prepararFoto, urlFirmada, tipoTitulo, crearCarnets } = C;
 
   const $ = (selector, root = panel) => root.querySelector(selector);
@@ -99,7 +99,7 @@
     const listaPagos = $("[data-pagos-revisar]");
     const [{ data: altas, error: errorAltas }, { data: pagos, error: errorPagos }] = await Promise.all([
       sb.from("socios").select("*").eq("estado", "pendiente").order("solicitado_at", { ascending: true }),
-      sb.from("pagos").select("id, periodo, monto, estado, comprobante_path, creado_at, socios(id, nombre, apellido, dni)")
+      sb.from("pagos").select("*, socios(id, nombre, apellido, dni)")
         .eq("estado", "en_revision").order("creado_at", { ascending: true })
     ]);
     if (errorAltas || errorPagos) {
@@ -145,8 +145,33 @@
     );
   };
 
-  const cambiarEstadoPago = async (pago, estado, alTerminar) => {
-    const { error } = await sb.from("pagos").update({ estado }).eq("id", pago.id);
+  const MEDIOS = { efectivo: "efectivo", transferencia: "transferencia" };
+  // "transferencia · N.º 123 · pagó Juan Pérez"
+  const detallePago = pago => [
+    MEDIOS[pago.medio] || (pago.comprobante_path ? "transferencia" : "pagado en el club"),
+    pago.numero_comprobante && `N.º ${pago.numero_comprobante}`,
+    pago.pagador && `pagó ${pago.pagador}`
+  ].filter(Boolean).join(" · ");
+
+  // Ver comprobante, número (se puede corregir mirando el comprobante), aprobar y rechazar.
+  const accionesRevision = (pago, alTerminar) => {
+    const numero = el("input", { class: "directivos-input-corto", placeholder: "N.º de comprobante", "aria-label": `Número de comprobante de ${nombreMes(pago.periodo)}`, value: pago.numero_comprobante || "", maxlength: 40 });
+    return [
+      pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Ver comprobante"),
+      numero,
+      el("button", { type: "button", class: "directivos-aprobar", onclick: () => {
+        if (!numero.value.trim()) {
+          avisar("Escribí el número de comprobante: hace falta para el libro contable.");
+          return numero.focus();
+        }
+        cambiarEstadoPago(pago, { estado: "aprobado", medio: "transferencia", numero_comprobante: numero.value.trim() }, alTerminar);
+      } }, "Aprobar"),
+      el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, { estado: "rechazado" }, alTerminar) }, "Rechazar")
+    ];
+  };
+
+  const cambiarEstadoPago = async (pago, cambios, alTerminar) => {
+    const { error } = await sb.from("pagos").update(cambios).eq("id", pago.id);
     if (error) return avisar(traducirError(error), error);
     alTerminar();
   };
@@ -154,7 +179,7 @@
   // Borra un pago (por ejemplo, uno aprobado por error) y su comprobante, si tiene.
   const eliminarPago = async (pago, socio, boton) => {
     const detalle = `${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)} · ${ESTADOS_PAGO[pago.estado]}`;
-    if (!window.confirm(`¿Eliminar el pago de ${nombreDe(socio)}?\n\n${detalle}\n\nNo se puede deshacer.`)) return;
+    if (!window.confirm(`¿Eliminar el pago de ${nombreDe(socio)}?\n\n${detalle}\n\n${pago.estado === "aprobado" ? "En el libro contable queda anotada la anulación. " : ""}No se puede deshacer.`)) return;
     boton.disabled = true;
     const { data: borrados, error } = await sb.from("pagos").delete().eq("id", pago.id).select("id");
     if (error || !borrados?.length) {
@@ -175,13 +200,10 @@
   const itemPago = pago => el("li", { class: "directivos-item" },
     el("div", { class: "directivos-item-datos" },
       el("strong", {}, nombreDe(pago.socios)),
-      el("span", {}, `DNI ${dniLindo(pago.socios.dni)} · ${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)}`)
+      el("span", {}, `DNI ${dniLindo(pago.socios.dni)} · ${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)}`),
+      el("span", {}, detallePago(pago))
     ),
-    el("div", { class: "directivos-acciones" },
-      pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Ver comprobante"),
-      el("button", { type: "button", class: "directivos-aprobar", onclick: () => cambiarEstadoPago(pago, "aprobado", cargarRevisar) }, "Aprobar"),
-      el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, "rechazado", cargarRevisar) }, "Rechazar")
-    )
+    el("div", { class: "directivos-acciones" }, accionesRevision(pago, cargarRevisar))
   );
 
   // ---------- Actividad: qué hizo cada directivo y cuándo (lo anota la base) ----------
@@ -266,7 +288,7 @@
   const abrirFicha = async (id, avisoPago) => {
     const [{ data: s, error }, { data: pagos, error: errorPagos }] = await Promise.all([
       sb.from("socios").select("*").eq("id", id).maybeSingle(),
-      sb.from("pagos").select("id, periodo, monto, estado, comprobante_path, creado_at").eq("socio_id", id)
+      sb.from("pagos").select("*").eq("socio_id", id)
         .order("periodo", { ascending: false }).order("creado_at", { ascending: false })
     ]);
     if (error || errorPagos || !s) return avisar("No se pudo abrir la ficha.", error || errorPagos);
@@ -323,24 +345,38 @@
     // Pagos del socio y registrar uno nuevo
     const cuota = cuotaDe(s);
     const mesPago = el("input", { type: "month", value: periodoActual(), "aria-label": "Mes que pagó" });
+    const medioPago = el("select", { onchange: () => { campoNumero.hidden = medioPago.value !== "transferencia"; } },
+      el("option", { value: "" }, "Elegí…"), el("option", { value: "efectivo" }, "Efectivo"), el("option", { value: "transferencia" }, "Transferencia"));
+    const numeroPago = el("input", { maxlength: 40, autocomplete: "off" });
+    const campoNumero = el("label", { hidden: true }, "N.º de comprobante", numeroPago);
+    const fechaPago = el("input", { type: "date", value: fechaHoy(), max: fechaHoy() });
+    const pagadorPago = el("input", { value: tipoTitulo(`${s.nombre} ${s.apellido}`), maxlength: 120 });
     const errorPago = el("p", { class: "socios-error", role: "alert" });
     const okPago = el("p", { class: "socios-ok", role: "status", hidden: true });
     const botonRegistrar = el("button", { type: "button", class: "socios-submit", onclick: async () => {
       if (!/^\d{4}-\d{2}$/.test(mesPago.value)) return void (errorPago.textContent = "Elegí el mes.");
+      if (!medioPago.value) return void (errorPago.textContent = "Elegí si pagó en efectivo o por transferencia.");
+      const esTransferencia = medioPago.value === "transferencia";
+      if (esTransferencia && !numeroPago.value.trim()) return void (errorPago.textContent = "Escribí el número de comprobante de la transferencia.");
+      if (!fechaPago.value || fechaPago.value > fechaHoy()) return void (errorPago.textContent = "Revisá la fecha del pago.");
+      if (!pagadorPago.value.trim()) return void (errorPago.textContent = "Escribí quién pagó.");
       errorPago.textContent = "";
       botonRegistrar.disabled = true;
-      const { data: mensaje, error: errorRegistrar } = await sb.rpc("registrar_pago", { dni: s.dni, periodo: mesPago.value });
+      const { data: mensaje, error: errorRegistrar } = await sb.rpc("registrar_pago", {
+        dni: s.dni, periodo: mesPago.value, medio: medioPago.value, numero_comprobante: esTransferencia ? numeroPago.value.trim() : null,
+        pagador: pagadorPago.value.trim(), fecha_pago: fechaPago.value
+      });
       botonRegistrar.disabled = false;
       if (errorRegistrar) return void (errorPago.textContent = traducirError(errorRegistrar));
       await abrirFicha(s.id, `${mensaje || "Pago registrado"}.`);
     } }, "Registrar pago");
 
     const listaPagos = el("ul", { class: "socios-pagos" }, pagos.map(pago => el("li", {},
-      el("span", {}, `${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)}${pago.comprobante_path ? "" : " · pagado en el club"}`),
+      el("span", {}, `${nombreMes(pago.periodo)} · ${pesos.format(pago.monto)} · ${detallePago(pago)}`),
       el("span", { class: "directivos-acciones" },
-        pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Comprobante"),
-        pago.estado === "en_revision" && el("button", { type: "button", class: "directivos-aprobar", onclick: () => cambiarEstadoPago(pago, "aprobado", () => abrirFicha(s.id)) }, "Aprobar"),
-        pago.estado === "en_revision" && el("button", { type: "button", class: "directivos-rechazar", onclick: () => cambiarEstadoPago(pago, "rechazado", () => abrirFicha(s.id)) }, "Rechazar"),
+        pago.estado === "en_revision"
+          ? accionesRevision(pago, () => abrirFicha(s.id))
+          : pago.comprobante_path && el("button", { type: "button", class: "socios-link", onclick: () => abrirArchivo("comprobantes", pago.comprobante_path) }, "Comprobante"),
         el("b", { class: `socios-pago-${pago.estado}` }, ESTADOS_PAGO[pago.estado]),
         el("button", { type: "button", class: "directivos-quitar-pago", "aria-label": `Eliminar pago de ${nombreMes(pago.periodo)}`, onclick: event => eliminarPago(pago, s, event.currentTarget) }, "Eliminar")
       )
@@ -365,8 +401,12 @@
       cuota.monto
         ? el("div", { class: "directivos-registrar" },
             el("label", {}, "Mes que pagó", mesPago),
+            el("label", {}, "Medio de pago", medioPago),
+            campoNumero,
+            el("label", {}, "Fecha del pago", fechaPago),
+            el("label", {}, "Quién pagó", pagadorPago),
             botonRegistrar,
-            el("span", { class: "socios-ayuda" }, `Queda aprobado por ${pesos.format(cuota.monto)}. Si el socio ya subió un comprobante para ese mes, se aprueba ese.`),
+            el("span", { class: "socios-ayuda" }, `Queda aprobado por ${pesos.format(cuota.monto)}. Si el socio ya subió un comprobante para ese mes, se aprueba ese. Se anota solo en el libro contable.`),
             errorPago,
             okPago)
         : el("p", { class: "socios-ayuda" }, "Esta categoría no paga cuota."),
@@ -374,7 +414,7 @@
       el("div", { class: "directivos-peligro" },
         el("div", {},
           el("strong", {}, "Eliminar socio"),
-          el("p", { class: "socios-ayuda" }, "Borra su cuenta, sus pagos, su foto y sus comprobantes. No se puede deshacer.")
+          el("p", { class: "socios-ayuda" }, "Borra su cuenta, sus pagos, su foto y sus comprobantes. Lo anotado en el libro contable queda. No se puede deshacer.")
         ),
         el("button", { type: "button", class: "directivos-eliminar", onclick: event => eliminarSocio(s, event.currentTarget) }, "Eliminar socio")
       )

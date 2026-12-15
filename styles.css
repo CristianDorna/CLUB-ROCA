@@ -29,6 +29,9 @@ img { display: block; max-width: 100%; }
   /* Franjas con los colores del club: azul, blanca más fina y roja. */
   background: linear-gradient(180deg, var(--navy) 36%, var(--white) 36% 64%, var(--red) 64%);
 }
+/* La bandera que flamea la dibuja app.js; las franjas lisas quedan por si no se puede. */
+.site-header.con-bandera { background: none; }
+.bandera { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; height: calc(100% + 20px); pointer-events: none; }
 .brand { display: inline-flex; gap: 12px; align-items: center; color: var(--navy); text-decoration: none; }
 .brand img { width: 66px; height: 66px; object-fit: contain; }
 /* Un renglón centrado en cada franja: las filas miden lo mismo que las franjas del encabezado. */

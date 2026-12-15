@@ -780,7 +780,8 @@ create table if not exists public.canchas (
 );
 insert into public.canchas (id, nombre, precio, sena, orden) values
   ('sintetico', 'Cancha de 7 · Sintético', 40000, 10000, 1),
-  ('cemento', 'Cancha de 5 · Cemento', 25000, 10000, 2)
+  ('cemento', 'Cancha de 5 · Cemento', 25000, 10000, 2),
+  ('paddle', 'Cancha de paddle', 30000, 10000, 3)
 on conflict (id) do nothing;
 
 create table if not exists public.turnos (

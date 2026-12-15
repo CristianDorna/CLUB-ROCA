@@ -12,14 +12,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root { --navy: #101f4d; --blue: #263dba; --red: #df302b; --paper: #f7f7f4; }
+    :root { --navy: #101f4d; --blue: #263dba; --red: #df302b; --white: #fff; --paper: #f7f7f4; }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body { display: flex; flex-direction: column; color: var(--navy); background: var(--paper); font-family: "DM Sans", sans-serif; }
     .franja { height: 10px; background: linear-gradient(var(--blue) 0 40%, #fff 40% 60%, var(--red) 60%); flex: 0 0 auto; }
+    /* La bandera que flamea la dibuja bandera.js; las franjas lisas quedan por si no se puede. */
+    .encabezado { position: relative; height: clamp(104px, 9vw, 124px); background: linear-gradient(var(--navy) 33%, var(--white) 33% 67%, var(--red) 67%); flex: 0 0 auto; }
+    .encabezado.con-bandera { background: none; }
+    .bandera { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% + 20px); pointer-events: none; }
     main { flex: 1; display: grid; place-items: center; padding: 40px 6%; text-align: center; }
     .caja { max-width: 560px; }
-    .logo { width: 132px; height: 132px; margin: 0 auto 26px; border-radius: 50%; object-fit: contain; padding: 8px; background: #fff; box-shadow: 0 10px 30px rgba(16, 31, 77, .18); }
+    /* El círculo va en la caja y no en la imagen: si no, le recorta las esquinas al escudo. */
+    .logo { display: grid; place-items: center; width: 190px; height: 190px; margin: 0 auto 26px; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(16, 31, 77, .18); }
+    .logo img { display: block; width: 150px; height: auto; }
     .kicker { margin: 0 0 12px; color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .18em; }
     h1 { margin: 0; font: 800 clamp(38px, 9vw, 64px)/1 "Outfit", sans-serif; letter-spacing: -.03em; }
     h1 span { color: var(--red); }
@@ -33,10 +39,10 @@
   </style>
 </head>
 <body>
-  <div class="franja" aria-hidden="true"></div>
+  <div class="encabezado" role="img" aria-label="Próximamente: www.club-roca.com.ar"></div>
   <main>
     <div class="caja">
-      <img class="logo" src="/fotos/logo.jpg" alt="Escudo del Club Roca" width="132" height="132">
+      <div class="logo"><img src="/fotos/logo.jpg" alt="Escudo del Club Roca" width="1104" height="1005"></div>
       <p class="kicker">CLUB ROCA · FERROCARRIL GRAL. ROCA</p>
       <h1>Sitio en<br><span>construcción.</span></h1>
       <p class="texto">Estamos armando la nueva página del club. Muy pronto vas a poder conocer las actividades, la temporada de pileta y el área de socios.</p>
@@ -48,6 +54,7 @@
   </main>
   <footer>Club Personal de Dirección Ferrocarril Gral. Roca</footer>
   <div class="franja" aria-hidden="true"></div>
+  <script src="/bandera.js"></script>
   <script>
     // Si este navegador tenía instalada la versión anterior, se borra su copia guardada.
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/service-worker.js").catch(() => {});

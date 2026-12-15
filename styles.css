@@ -676,6 +676,7 @@ h2 .texto-azul { color: var(--blue); }
 .turnos-resumen { margin: 0; padding: 12px 14px; color: var(--navy); background: #eef0fb; border-radius: 6px; font-weight: 600; }
 .turnos-dia-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .turnos-dia-titulo strong { color: var(--navy); font: 600 16px var(--font-display); }
+.turnos-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 12px; border-radius: 4px; color: var(--navy); background: #eef0fa; font-size: 13px; }
 .turnos-item { flex-wrap: wrap; border-left: 4px solid #1d7a3e; }
 .turnos-ocupado { border-left-color: var(--blue); }
 .turnos-detalle { flex-basis: 100%; margin: 0; padding-top: 12px; border-top: 1px solid #e3e4ea; }

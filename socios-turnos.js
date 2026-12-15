@@ -14,6 +14,7 @@
   const formAgenda = $('[data-form="turnos-agenda"]');
   const formAgregar = $('[data-form="turnos-agregar"]');
   const formValores = $('[data-form="turnos-valores"]');
+  const DIAS_AGENDA = 30; // lo mismo que se puede reservar desde la página
   let canchas = [];
   let pedido = 0;
 
@@ -152,11 +153,35 @@
     return { item, libre: !r };
   };
 
-  const pintarAgenda = turnos => {
+  const cuantosTurnos = n => `${n} ${n === 1 ? "turno" : "turnos"}`;
+  const diaCorto = iso => iso.split("-").reverse().join("/");
+  // Turnos cargados que no entran en las fechas elegidas: se avisa, para que no parezca que no hay.
+  const avisoOtros = (otros, texto) => otros.count > 0 && el("li", { class: "turnos-aviso" },
+    el("span", {}, `Hay ${cuantosTurnos(otros.count)} más ${texto}, desde el ${diaLindo(otros.data[0].fecha).toLowerCase()}.`),
+    boton("socios-link", "Ver esas fechas", () => {
+      formAgenda.desde.value = otros.data[0].fecha;
+      formAgenda.hasta.value = sumarDias(otros.data[0].fecha, DIAS_AGENDA);
+      cargar();
+    }));
+  const quitarTodos = libres => {
+    const detalle = canchas.map(c => [c.nombre, libres.filter(t => t.cancha === c.id).length]).filter(([, n]) => n)
+      .map(([nombre, n]) => `• ${nombre}: ${n}`).join("\n");
+    return el("li", { class: "turnos-aviso" },
+      el("span", {}, `En estas fechas hay ${cuantosTurnos(libres.length)} ${libres.length === 1 ? "libre" : "libres"}.`),
+      boton("directivos-rechazar", "Quitar todos los libres", b => {
+        if (window.confirm(`¿Quitar ${cuantosTurnos(libres.length)} ${libres.length === 1 ? "libre" : "libres"}, del ${diaCorto(libres[0].fecha)} al ${diaCorto(libres.at(-1).fecha)}?\n\n${detalle}\n\nYa no se van a poder reservar desde la página. Los que tienen una reserva no se tocan.`)) {
+          hacer("quitar_turnos", { ids: libres.map(t => t.id) }, b);
+        }
+      }));
+  };
+
+  const pintarAgenda = (turnos, antes, despues) => {
     const dias = [...new Set(turnos.map(t => t.fecha))];
-    agenda.replaceChildren(...(dias.length ? dias.flatMap(dia => {
+    const todosLibres = [];
+    const renglones = dias.length ? dias.flatMap(dia => {
       const delDia = turnos.filter(t => t.fecha === dia).map(t => ({ turno: t, ...itemAgenda(t) }));
       const libres = delDia.filter(x => x.libre).map(x => x.turno.id);
+      todosLibres.push(...delDia.filter(x => x.libre).map(x => x.turno));
       return [
         el("li", { class: "turnos-dia-titulo" },
           el("strong", {}, diaLindo(dia)),
@@ -166,7 +191,13 @@
           })),
         ...delDia.map(x => x.item)
       ];
-    }) : [vacio("No hay turnos cargados entre esas fechas. Agregalos más abajo.")]));
+    }) : [vacio(`No hay turnos cargados del ${diaCorto(formAgenda.desde.value)} al ${diaCorto(formAgenda.hasta.value)}.${antes.count || despues.count ? "" : " Agregalos más abajo."}`)];
+    agenda.replaceChildren(...[
+      avisoOtros(antes, "antes de estas fechas"),
+      avisoOtros(despues, "después de estas fechas"),
+      todosLibres.length > 0 && quitarTodos(todosLibres),
+      ...renglones
+    ].filter(Boolean));
   };
 
   // ---------- Valores ----------
@@ -186,18 +217,21 @@
     const este = ++pedido;
     const hoy = fechaHoy();
     formAgenda.desde.value ||= hoy;
-    formAgenda.hasta.value ||= sumarDias(formAgenda.desde.value, 7);
+    formAgenda.hasta.value ||= sumarDias(formAgenda.desde.value, DIAS_AGENDA);
     const desde = formAgenda.desde.value;
     // Hasta un mes por vez, para que entre todo en un solo pedido.
     if (formAgenda.hasta.value < desde) formAgenda.hasta.value = desde;
     if (formAgenda.hasta.value > sumarDias(desde, 31)) formAgenda.hasta.value = sumarDias(desde, 31);
-    const [respuestaCanchas, respuestaRevisar, respuestaTurnos] = await Promise.all([
+    const hasta = formAgenda.hasta.value;
+    const [respuestaCanchas, respuestaRevisar, respuestaTurnos, antes, despues] = await Promise.all([
       sb.from("canchas").select("*").order("orden"),
       sb.from("reservas").select("*").eq("estado", "en_revision").order("creado_at"),
-      sb.from("turnos").select("*, reservas(*)").gte("fecha", desde).lte("fecha", formAgenda.hasta.value).order("fecha").order("desde").order("cancha")
+      sb.from("turnos").select("*, reservas(*)").gte("fecha", desde).lte("fecha", hasta).order("fecha").order("desde").order("cancha"),
+      sb.from("turnos").select("fecha", { count: "exact" }).gte("fecha", hoy).lt("fecha", desde).order("fecha").limit(1),
+      sb.from("turnos").select("fecha", { count: "exact" }).gt("fecha", hasta).order("fecha").limit(1)
     ]);
     if (este !== pedido) return; // se pidió otra cosa o se cerró la sesión
-    const error = respuestaCanchas.error || respuestaRevisar.error || respuestaTurnos.error;
+    const error = respuestaCanchas.error || respuestaRevisar.error || respuestaTurnos.error || antes.error || despues.error;
     if (error) {
       listaRevisar.replaceChildren(vacio(traducir(error)));
       agenda.replaceChildren();
@@ -207,7 +241,7 @@
     const pendientes = respuestaRevisar.data;
     contador.textContent = pendientes.length ? String(pendientes.length) : "";
     listaRevisar.replaceChildren(...(pendientes.length ? pendientes.map(itemRevisar) : [vacio("No hay reservas para revisar.")]));
-    pintarAgenda(respuestaTurnos.data);
+    pintarAgenda(respuestaTurnos.data, antes, despues);
     pintarValores();
     formAgregar.fecha_desde.min = hoy;
     formAgregar.fecha_desde.value ||= hoy;

@@ -29,6 +29,9 @@ img { display: block; max-width: 100%; }
   /* Franjas con los colores del club: azul, blanca más fina y roja. */
   background: linear-gradient(180deg, var(--navy) 36%, var(--white) 36% 64%, var(--red) 64%);
 }
+/* La bandera que flamea la dibuja app.js; las franjas lisas quedan por si no se puede. */
+.site-header.con-bandera { background: none; }
+.bandera { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; height: calc(100% + 20px); pointer-events: none; }
 .brand { display: inline-flex; gap: 12px; align-items: center; color: var(--navy); text-decoration: none; }
 .brand img { width: 66px; height: 66px; object-fit: contain; }
 /* Un renglón centrado en cada franja: las filas miden lo mismo que las franjas del encabezado. */
@@ -577,7 +580,7 @@ h2 .texto-azul { color: var(--blue); }
 .socios-form select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
 .socios-check { display: flex !important; align-items: center; gap: 9px !important; font-weight: 600 !important; }
 .socios-check input { width: 18px; height: 18px; accent-color: var(--blue); }
-.socios-link { padding: 0; border: 0; color: var(--blue); background: none; font: 700 12px var(--font-body); cursor: pointer; }
+.socios-link { padding: 0; border: 0; color: var(--blue); background: none; font: 700 12px var(--font-body); text-decoration: none; cursor: pointer; }
 .socios-link:hover { text-decoration: underline; }
 .socios-link[hidden] { display: none; }
 
@@ -594,6 +597,8 @@ h2 .texto-azul { color: var(--blue); }
 .socios-foto h3 { margin: 0 0 8px; color: var(--navy); font: 600 18px var(--font-display); }
 .socios-foto ul { margin: 0 0 16px; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
 .socios-foto .socios-aviso { margin: 14px 0 0; }
+.socios-form > .socios-aviso { margin: 0; }
+.socios-box > p.socios-aviso, .socios-box > p.socios-aviso strong { color: #7a4b00; }
 
 .socios-saludo { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
 .socios-saludo h2 { margin: 8px 0 6px; color: var(--navy); font: 600 clamp(28px, 3.5vw, 38px) var(--font-display); letter-spacing: -.03em; }
@@ -629,9 +634,10 @@ h2 .texto-azul { color: var(--blue); }
 .socios-clave .socios-form { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; width: 280px; padding: 18px; background: var(--white); border: 1px solid #e3e4ea; border-radius: 6px; box-shadow: 0 16px 36px rgba(14, 26, 65, .16); }
 
 /* Panel de directivos */
+.directivos-kicker { margin-top: 26px; }
+.directivos-titulo { margin: 8px 0 0; color: var(--navy); font: 600 clamp(30px, 4.5vw, 46px) var(--font-display); letter-spacing: -.03em; }
 .directivos { border-top: 4px solid var(--red); }
-.directivos > h2 { margin-top: 8px; }
-.directivos-tabs { flex-wrap: wrap; margin-top: 18px; }
+.directivos-tabs { flex-wrap: wrap; }
 .directivos-contador:not(:empty) { display: inline-block; min-width: 20px; margin-left: 4px; padding: 1px 6px; color: var(--white); background: var(--red); border-radius: 999px; font-size: 11px; }
 .directivos .socios-subtitulo:first-child { margin-top: 0; }
 .directivos-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -650,6 +656,30 @@ h2 .texto-azul { color: var(--blue); }
 .directivos-rechazar:hover { background: #f6d3d1; }
 .directivos-aprobar:disabled { opacity: .6; }
 .directivos-input-corto { width: 130px; padding: 8px 10px; border: 1px solid #d9dbe6; border-radius: 4px; font: 500 13px var(--font-body); }
+/* Alquiler de canchas */
+.socios-box > .socios-error { margin: 0; color: #b3221e; }
+.turnos-aviso[hidden], .turnos-dias:empty { display: none; }
+.turnos-canchas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.turnos-cancha, .turnos-dia, .turnos-hora { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid #d9dbe6; border-radius: 6px; color: var(--navy); background: var(--white); font: 500 13px var(--font-body); text-align: left; cursor: pointer; }
+.turnos-cancha strong { font: 600 18px var(--font-display); }
+.turnos-cancha b { font-size: 16px; }
+.turnos-dias { display: flex; gap: 8px; padding: 3px 3px 10px; overflow-x: auto; }
+.turnos-dia { flex: 0 0 auto; min-width: 84px; padding: 10px 12px; text-align: center; }
+.turnos-dia strong, .turnos-hora strong { font-size: 15px; }
+.turnos-dia small:first-child { text-transform: capitalize; }
+.turnos-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.turnos-cancha:hover, .turnos-dia:hover, .turnos-hora:not(:disabled):hover { border-color: var(--blue); }
+.turnos-cancha[aria-pressed="true"], .turnos-dia[aria-pressed="true"], .turnos-hora[aria-pressed="true"] { color: var(--white); background: var(--blue); border-color: var(--blue); }
+.turnos-cancha:focus-visible, .turnos-dia:focus-visible, .turnos-hora:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+.turnos-hora:disabled { color: #6b7080; background: #f0f0ee; border-style: dashed; cursor: not-allowed; }
+.turnos-hora:disabled strong { text-decoration: line-through; }
+.turnos-resumen { margin: 0; padding: 12px 14px; color: var(--navy); background: #eef0fb; border-radius: 6px; font-weight: 600; }
+.turnos-dia-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.turnos-dia-titulo strong { color: var(--navy); font: 600 16px var(--font-display); }
+.turnos-item { flex-wrap: wrap; border-left: 4px solid #1d7a3e; }
+.turnos-ocupado { border-left-color: var(--blue); }
+.turnos-detalle { flex-basis: 100%; margin: 0; padding-top: 12px; border-top: 1px solid #e3e4ea; }
+.directivos-item-datos .turnos-debe { color: #a34a00; font-weight: 700; }
 /* Libro contable */
 .directivos-registrar label[hidden] { display: none; }
 .directivos-registrar select { padding: 11px 12px; border: 1px solid #d9dbe6; border-radius: 4px; color: var(--ink); background: var(--white); font: 500 14px var(--font-body); }
@@ -658,7 +688,8 @@ h2 .texto-azul { color: var(--blue); }
 .libro-excel:disabled { cursor: default; }
 .libro-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .libro-resumen div { display: grid; gap: 4px; padding: 12px; background: #f7f8fc; border: 1px solid #e3e4ea; border-radius: 6px; }
-.libro-resumen div:last-child { color: var(--white); background: var(--navy); }
+.libro-tipos:not(:empty) { margin-bottom: 8px; }
+.libro-resumen:not(.libro-tipos) div:last-child { color: var(--white); background: var(--navy); }
 .libro-resumen small { font-size: 12px; }
 .libro-resumen strong { font: 600 20px var(--font-display); }
 .libro-resumen:not(:empty) + .socios-ayuda { margin: 12px 0 8px; }
@@ -669,10 +700,14 @@ h2 .texto-azul { color: var(--blue); }
 .libro th { color: var(--navy); background: #f0f1f7; }
 .libro tbody tr:last-child td { border-bottom: 0; }
 .libro th:nth-child(6), .libro td:nth-child(6) { text-align: right; font-variant-numeric: tabular-nums; }
-.libro .libro-mes th { padding: 0; background: #e6e9f8; text-align: left; }
+.libro .libro-mes th { padding: 0; color: var(--white); background: #c9211d; text-align: left; }
 .libro-mes div { position: sticky; left: 0; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-width: min(72vw, 900px); padding: 11px 12px; white-space: normal; }
-.libro-mes strong { font: 600 15px var(--font-display); }
+.libro-mes strong { font: 700 20px var(--font-display); }
 .libro-mes span { font-weight: 500; }
+.libro .libro-tipo th { color: var(--navy); background: #e6e9f8; }
+.libro-tipo div { padding: 8px 12px 8px 24px; }
+.libro-tipo strong { font-size: 16px; }
+.libro-tipo span { font-size: 14px; }
 .libro-anulacion { color: #b3221e; background: #fdf3f2; }
 /* Segundo paso para ingresar (directivos) */
 .socios-form .socios-codigo { max-width: 190px; font-size: 22px; font-weight: 700; letter-spacing: .25em; }

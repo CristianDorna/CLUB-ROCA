@@ -38,6 +38,8 @@ img { display: block; max-width: 100%; }
 .site-header .brand span { display: grid; grid-template-rows: 36fr 28fr 36fr; gap: 0; place-items: center; height: 82px; margin: -10px 0; }
 .site-header .brand small { margin-right: -.12em; line-height: 1; }
 .site-header .brand strong, .site-header .brand small + small { color: var(--white); }
+/* El nombre lo dibuja app.js sobre la bandera, para que ondule con ella. */
+.nombre-en-tela .brand strong, .nombre-en-tela .brand small, .nombre-en-tela .brand small + small { color: transparent; }
 .site-header .brand img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 .site-header .socios-button, .site-header .install-app-button, .site-header .page-menu-toggle { box-shadow: 0 0 0 2px var(--white); }
 .brand span { display: grid; gap: 2px; }

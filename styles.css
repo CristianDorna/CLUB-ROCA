@@ -297,14 +297,18 @@ h2 .texto-azul { color: var(--blue); }
 .telefonos h2 { margin: 15px 0 10px; font: 600 clamp(30px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.04em; }
 .telefonos > p { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.8; }
 .telefonos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.telefono { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; height: 100%; padding: 18px 20px; color: var(--ink); background: var(--white); border: 1px solid #e9e9e7; text-decoration: none; transition: border-color .2s; }
-.telefono:hover { border-color: #137a43; }
-.telefono:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.telefono-datos { display: grid; gap: 4px; }
+/* Recuadro con los colores del club: azul, blanco y rojo, en diagonal. */
+.telefono { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 18px 20px; border: 4px solid transparent; border-radius: 12px; color: var(--ink); background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
+.telefono-datos { display: grid; gap: 4px; text-align: center; }
 .telefono-datos strong { font: 600 18px/1.2 var(--font-display); }
 .telefono-datos small { color: var(--muted); font-size: 12px; line-height: 1.5; }
-.telefono-datos b { font-size: 14px; }
-.telefono-boton { padding: 10px 14px; color: var(--white); background: #137a43; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.telefono-botones { display: grid; grid-template-columns: repeat(2, 116px); justify-content: center; gap: 10px; }
+.telefono-boton { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 10px; color: var(--white); border-radius: 99px; font-size: 12px; font-weight: 700; text-decoration: none; transition: filter .2s; }
+.telefono-boton svg { flex: 0 0 auto; }
+.telefono-whatsapp { background: #137a43; }
+.telefono-instagram { background: linear-gradient(45deg, #c2410c, #c4246b 45%, #7a32b4); }
+.telefono-boton:hover { filter: brightness(.86); }
+.telefono-boton:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 .sponsors { padding: 26px 0 22px; background: var(--white); border-top: 1px solid #e8e8e5; border-bottom: 1px solid #e8e8e5; }
 .sponsors-title { margin-bottom: 14px; color: var(--blue); text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .2em; }

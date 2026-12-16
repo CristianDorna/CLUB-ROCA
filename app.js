@@ -387,7 +387,7 @@
   dialogo.addEventListener("close", () => marco.replaceChildren()); // corta el sonido al cerrar
 })();
 (() => {
-  // Teléfonos útiles: arma las tarjetas de WhatsApp con la lista de telefonos.js.
+  // Teléfonos útiles: arma las tarjetas con la lista de telefonos.js. Cada una tiene un botón de WhatsApp y otro de Instagram.
   const seccion = document.querySelector("[data-telefonos]");
   if (!seccion || !Array.isArray(window.CLUB_ROCA_TELEFONOS)) return;
   const el = (tag, clase, texto) => {
@@ -396,7 +396,11 @@
     if (texto) nodo.textContent = texto;
     return nodo;
   };
-  const tarjetas = window.CLUB_ROCA_TELEFONOS.flatMap(({ nombre, detalle, whatsapp, mensaje }) => {
+  const LOGOS = {
+    WhatsApp: '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.5z"/><path fill="currentColor" stroke="none" d="M9.3 7.2c-.9.3-1.6 1.2-1.4 2.3.5 3.3 3.3 6.2 6.6 6.7 1.1.2 2-.5 2.3-1.400l.1-.7-2.3-1.2-1.1 1.200a6 6 0 0 1-2.9-2.900l1.1-1.1-1.1-2.400z"/>',
+    Instagram: '<rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none"/>'
+  };
+  const tarjetas = window.CLUB_ROCA_TELEFONOS.flatMap(({ nombre, detalle, whatsapp, mensaje, instagram = "club_roca" }) => {
     const cifras = String(whatsapp || "").replace(/\D/g, "");
     if (!cifras) return [];
     const numero = cifras.startsWith("549") ? cifras : `549${cifras}`;
@@ -404,15 +408,24 @@
       console.error(`telefonos.js: revisá el número de ${nombre}. Va con característica, sin 0 y sin 15.`);
       return [];
     }
-    const enlace = el("a", "telefono");
-    enlace.href = `https://wa.me/${numero}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
-    enlace.target = "_blank";
-    enlace.rel = "noreferrer";
-    const datos = el("span", "telefono-datos");
-    datos.append(el("strong", "", nombre), el("small", "", detalle), el("b", "", whatsapp));
-    enlace.append(datos, el("span", "telefono-boton", "WhatsApp"));
-    const item = el("li");
-    item.append(enlace);
+    const boton = (red, url, descripcion) => {
+      const nodo = el("a", `telefono-boton telefono-${red.toLowerCase()}`);
+      nodo.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${LOGOS[red]}</svg>${red}`;
+      nodo.href = url;
+      nodo.target = "_blank";
+      nodo.rel = "noreferrer";
+      nodo.setAttribute("aria-label", descripcion);
+      return nodo;
+    };
+    const cuenta = instagram.replace(/^@/, "");
+    const datos = el("div", "telefono-datos");
+    datos.append(el("strong", "", nombre), el("small", "", detalle));
+    const botones = el("div", "telefono-botones");
+    botones.append(
+      boton("WhatsApp", `https://wa.me/${numero}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`, `WhatsApp de ${nombre}`),
+      boton("Instagram", `https://www.instagram.com/${cuenta}/`, `Instagram de ${nombre}`));
+    const item = el("li", "telefono");
+    item.append(datos, botones);
     return [item];
   });
   if (!tarjetas.length) return;

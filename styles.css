@@ -303,8 +303,8 @@ h2 .texto-azul { color: var(--blue); }
 .telefono-datos { display: grid; gap: 4px; text-align: center; }
 .telefono-datos strong { font: 600 18px/1.2 var(--font-display); }
 .telefono-datos small { color: var(--muted); font-size: 12px; line-height: 1.5; }
-.telefono-botones { display: grid; grid-template-columns: repeat(2, 116px); justify-content: center; gap: 10px; }
-.telefono-boton { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 10px; color: var(--white); border-radius: 99px; font-size: 12px; font-weight: 700; text-decoration: none; transition: filter .2s; }
+.telefono-botones { display: grid; grid-template-columns: repeat(2, 94px); justify-content: center; gap: 10px; }
+.telefono-boton { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 4px 8px; color: var(--white); border-radius: 99px; font-size: 11px; font-weight: 700; text-decoration: none; transition: filter .2s; }
 .telefono-boton svg { flex: 0 0 auto; }
 .telefono-whatsapp { background: #137a43; }
 .telefono-instagram { background: linear-gradient(45deg, #c2410c, #c4246b 45%, #7a32b4); }

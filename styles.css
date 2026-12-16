@@ -194,8 +194,8 @@ img { display: block; max-width: 100%; }
 .intro h2, .section-heading h2, .contact h2 { margin: 0; font: 600 clamp(36px, 4vw, 50px)/1.08 var(--font-display); letter-spacing: -.04em; }
 .intro h2 span { color: var(--blue); }
 .intro-grid > p, .section-heading > p, .contact > div:first-child > p { max-width: 450px; margin: 0 0 3px; color: var(--muted); font-size: 14px; line-height: 1.8; }
-.quick-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 55px; border-top: 1px solid #dcdde0; padding-top: 19px; }
-.quick-facts div { display: grid; align-content: start; gap: 5px; }
+.quick-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 45px; }
+.quick-facts div { display: grid; align-content: start; gap: 5px; padding: 18px 20px; }
 .quick-facts strong { font: 600 18px var(--font-display); }
 .quick-facts span { color: var(--muted); font-size: 15px; }
 
@@ -205,7 +205,7 @@ img { display: block; max-width: 100%; }
 .section-heading > p { max-width: 360px; }
 /* Franjas finas, una debajo de la otra, alineadas con los textos. */
 .facility-grid { display: grid; gap: 14px; }
-.facility-card { position: relative; height: clamp(150px, 22vw, 250px); border-radius: 4px; overflow: hidden; background: var(--navy); }
+.facility-card { position: relative; height: clamp(150px, 22vw, 250px); overflow: hidden; }
 .facility-card img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; transition: transform .45s ease; }
 /* Qué parte de la foto se ve en la franja. */
 .facility-card .encuadre-arriba { object-position: 50% 24%; }
@@ -247,16 +247,18 @@ h2 .texto-azul { color: var(--blue); }
 .album button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
 .activities { padding-top: 70px; padding-bottom: 95px; }
+/* Recuadro con los colores del club (azul, blanco y rojo, en diagonal): bienvenida, instalaciones, actividades, horarios y teléfonos útiles. */
+.quick-facts > div, .facility-card, .program-link, .schedule-card, .telefono { border: 4px solid transparent; border-radius: 12px; background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
 .program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
-.program-link { min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); background: var(--white); border: 1px solid #e8e8e5; text-decoration: none; transition: transform .2s, box-shadow .2s; }
-.program-link:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(14, 26, 65, .1); }
+.program-link { min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); text-decoration: none; transition: transform .2s, box-shadow .2s; }
+.program-link:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #d9dbe6, 0 10px 24px rgba(14, 26, 65, .1); }
 .program-link > strong { font: 600 19px var(--font-display); }
 .program-link > small { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
 .program-link b { color: var(--blue); }
 .schedule-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; }
-.schedule-card { display: block; padding: 8px 8px 0; background: var(--white); border: 1px solid #e8e8e5; text-decoration: none; transition: transform .2s, box-shadow .2s; }
-.schedule-card:hover, .pool-poster:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(14, 26, 65, .12); }
-.schedule-card img { width: 100%; height: 202px; object-fit: cover; object-position: top; background: #111b35; }
+.schedule-card { display: block; padding: 8px 8px 0; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+.schedule-card:hover, .pool-poster:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px #d9dbe6, 0 12px 28px rgba(14, 26, 65, .12); }
+.schedule-card img { width: 100%; height: 202px; object-fit: cover; object-position: top; background: #111b35; border-radius: 4px; }
 .schedule-card span { min-height: 39px; display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 11px; font-weight: 700; }
 .schedule-card b { color: var(--blue); }
 .new-activity { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: center; margin-top: 40px; padding: 19px; background: #eceef8; }
@@ -297,8 +299,7 @@ h2 .texto-azul { color: var(--blue); }
 .telefonos h2 { margin: 15px 0 10px; font: 600 clamp(30px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.04em; }
 .telefonos > p { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.8; }
 .telefonos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-/* Recuadro con los colores del club: azul, blanco y rojo, en diagonal. */
-.telefono { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 18px 20px; border: 4px solid transparent; border-radius: 12px; color: var(--ink); background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
+.telefono { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 18px 20px; color: var(--ink); }
 .telefono-datos { display: grid; gap: 4px; text-align: center; }
 .telefono-datos strong { font: 600 18px/1.2 var(--font-display); }
 .telefono-datos small { color: var(--muted); font-size: 12px; line-height: 1.5; }
@@ -453,9 +454,10 @@ h2 .texto-azul { color: var(--blue); }
   .intro-grid, .contact { grid-template-columns: 1fr; gap: 20px; }
   .intro h2, .section-heading h2, .contact h2 { font-size: 39px; }
   .intro-grid > p, .section-heading > p, .contact > div:first-child > p { font-size: 13px; }
-  .quick-facts { gap: 10px; margin-top: 33px; }
-  .quick-facts strong { font-size: 15px; }
-  .quick-facts span { font-size: 10px; line-height: 1.5; }
+  .quick-facts { grid-template-columns: 1fr; gap: 10px; margin-top: 30px; }
+  .quick-facts div { padding: 13px 16px; }
+  .quick-facts strong { font-size: 16px; }
+  .quick-facts span { font-size: 13px; line-height: 1.5; }
   .facilities { padding-top: 15px; padding-bottom: 75px; }
   .hero-con-video { min-height: max(570px, calc(100svh - var(--alto-encabezado, 72px))); }
   /* En el celular el video va arriba y más bajo: así se ve mucho más de los costados. Subir --alto-video lo recorta más. */
@@ -490,7 +492,7 @@ h2 .texto-azul { color: var(--blue); }
   .facility-label { bottom: 13px; left: 16px; }
   .activities { padding-top: 56px; padding-bottom: 68px; }
   .program-grid { gap: 8px; margin-bottom: 22px; }
-  .program-link { min-height: 88px; gap: 10px; padding: 12px; }
+  .program-link { min-height: 88px; gap: 10px; padding: 10px 9px; }
   .program-link > strong { font-size: 16px; }
   .program-link > small { font-size: 9px; }
   .schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

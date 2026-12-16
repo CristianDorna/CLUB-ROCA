@@ -1,7 +1,7 @@
 (() => {
   // Bandera con los colores del club: flamea, con pliegues y brillo de tela.
   // Está sujeta del lado izquierdo, como a un mástil. Es la del encabezado del sitio completo (app.js),
-  // con una leyenda que va pasando por la franja blanca.
+  // con una leyenda que va pasando por la franja blanca y los dos escudos entre las palabras.
   const encabezado = document.querySelector(".encabezado");
   const tela = document.createElement("canvas");
   const ctx = encabezado && tela.getContext("2d");
@@ -17,7 +17,13 @@
   const CAIDA = 20;      // lo que la tela puede bajar del encabezado (igual que en la página)
   const INCLINACION = .5; // los pliegues van en diagonal
   const PASO = 5;
-  const LEYENDA = [["PRÓXIMAMENTE", "--red"], ["www.club-roca.com.ar", "--navy"]];
+  const imagen = ruta => Object.assign(new Image(), { src: ruta });
+  const LEYENDA = [ // después de cada texto va un escudo, y vuelve a empezar
+    { texto: "PRÓXIMAMENTE", tinta: "--red" },
+    { escudo: imagen("/fotos/escudo-club.png") },
+    { texto: "www.club-roca.com.ar", tinta: "--navy" },
+    { escudo: imagen("/fotos/escudo-futbol.png") }
+  ];
   const VELOCIDAD = 50;  // píxeles por segundo que avanza la leyenda (negativo: hacia la derecha)
   const quieta = window.matchMedia("(prefers-reduced-motion: reduce)");
   let ancho = 0, alto = 0, largoOnda = 0, pedido = 0, anterior = 0;
@@ -32,20 +38,32 @@
   const escribirLeyenda = () => {
     const pincel = tira.getContext("2d");
     const letra = alto * .235;
+    const altoEscudo = alto * .62; // más grande que la franja blanca, para que se distinga
+    const separacion = letra * 1.1;
     const fuente = `800 ${letra}px Outfit, sans-serif`;
-    const separacion = letra * 2;
     pincel.font = fuente;
-    const anchos = LEYENDA.map(([texto]) => pincel.measureText(texto).width);
-    tira.width = Math.ceil(anchos.reduce((suma, uno) => suma + uno + separacion, 0) * escala);
-    tira.height = Math.ceil(letra * 1.4 * escala);
+    const piezas = LEYENDA.filter(({ escudo }) => !escudo || escudo.naturalWidth) // sin los escudos que no cargaron
+      .map(pieza => ({ ...pieza, largo: pieza.escudo ? altoEscudo * pieza.escudo.naturalWidth / pieza.escudo.naturalHeight : pincel.measureText(pieza.texto).width }));
+    tira.width = Math.ceil(piezas.reduce((suma, { largo }) => suma + largo + separacion, 0) * escala);
+    tira.height = Math.ceil(alto * .72 * escala);
     pincel.scale(escala, escala);
     pincel.font = fuente;
     pincel.textBaseline = "alphabetic";
+    pincel.imageSmoothingQuality = "high";
+    const medio = tira.height / escala / 2;
     let x = separacion / 2;
-    LEYENDA.forEach(([texto, tinta], i) => {
-      pincel.fillStyle = color(tinta);
-      pincel.fillText(texto, x, letra * 1.05); // las mayúsculas quedan centradas en la tira
-      x += anchos[i] + separacion;
+    piezas.forEach(({ texto, tinta, escudo, largo }) => {
+      if (escudo) {
+        pincel.save();
+        pincel.shadowColor = "#fff"; // bordecito blanco que lo separa de los colores
+        pincel.shadowBlur = 2.5 * escala;
+        for (let i = 0; i < 3; i++) pincel.drawImage(escudo, x, medio - altoEscudo / 2, largo, altoEscudo);
+        pincel.restore();
+      } else {
+        pincel.fillStyle = color(tinta);
+        pincel.fillText(texto, x, medio + letra * .35); // las mayúsculas quedan centradas en la franja
+      }
+      x += largo + separacion;
     });
   };
   // Se copia en tiritas angostas, cada una a la altura de la ola en ese punto: así ondula con la tela.
@@ -137,10 +155,12 @@
     arrancar();
   }).observe(encabezado);
   quieta.addEventListener("change", arrancar);
-  // La letra del club puede llegar después: se vuelve a escribir la leyenda con ella.
-  document.fonts?.load('800 24px Outfit').then(() => {
+  // La letra y los escudos pueden llegar después: se vuelve a escribir la leyenda con ellos.
+  const escribirDeNuevo = () => {
     if (!ancho) return;
     escribirLeyenda();
     arrancar();
-  }).catch(() => {});
+  };
+  document.fonts?.load("800 24px Outfit").then(escribirDeNuevo).catch(() => {});
+  LEYENDA.forEach(({ escudo }) => escudo?.addEventListener("load", escribirDeNuevo));
 })();

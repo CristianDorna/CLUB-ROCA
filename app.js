@@ -530,7 +530,7 @@
 })();
 (() => {
   // Encabezado como una bandera: los colores del club flamean, con pliegues y brillo de tela.
-  // Está sujeta del lado izquierdo (como a un mástil), así el nombre del club, que ondula con ella, se lee siempre.
+  // Está sujeta del lado izquierdo (como a un mástil), así el escudo y el nombre del club, que ondulan con ella, se ven siempre.
   const encabezado = document.querySelector(".site-header");
   const tela = document.createElement("canvas");
   const ctx = encabezado && tela.getContext("2d");
@@ -553,8 +553,9 @@
   const ola = (u, t) => (Math.sin(u / largoOnda * 6.283 - t * 2.6) + .45 * Math.sin(u / largoOnda * 10.7 - t * 3.7 + 1.3)) / 1.45;
   const fuerza = x => .2 + .8 * Math.min(1, x / (ancho * .55)); // poca junto al mástil, toda en la punta
 
-  // Nombre del club: se copia de la página a una tira por renglón, y cada tira ondula con la tela.
-  // El texto original sigue en su lugar, transparente (.nombre-en-tela en styles.css).
+  // Escudo y nombre del club: se copian de la página a tiras (el escudo y cada renglón), que ondulan con la tela.
+  // Los originales siguen en su lugar, transparentes (.nombre-en-tela y .escudo-en-tela en styles.css).
+  const escudo = encabezado.querySelector(".brand img");
   const renglones = Array.from(encabezado.querySelectorAll(".brand strong, .brand small"));
   let escala = 1;
   let tiras = [];
@@ -584,6 +585,26 @@
       return [{ tira, x: lugar.left - origen.left - margen, y: lugar.top - origen.top - margen, medio: lugar.top - origen.top + lugar.height / 2 }];
     });
     encabezado.classList.toggle("nombre-en-tela", tiras.length > 0);
+    copiarEscudo(origen);
+  };
+  const copiarEscudo = origen => {
+    const lugar = escudo?.getBoundingClientRect();
+    const listo = Boolean(lugar?.width && escudo.complete && escudo.naturalWidth);
+    encabezado.classList.toggle("escudo-en-tela", listo); // mientras no cargue, queda el de la página
+    if (!listo) return;
+    const margen = 4;
+    const tira = document.createElement("canvas");
+    tira.width = Math.ceil((lugar.width + margen * 2) * escala);
+    tira.height = Math.ceil((lugar.height + margen * 2) * escala);
+    const pincel = tira.getContext("2d");
+    // Entero y centrado en su lugar, como en la página (object-fit: contain).
+    const medida = Math.min(lugar.width / escudo.naturalWidth, lugar.height / escudo.naturalHeight) * escala;
+    const w = escudo.naturalWidth * medida, h = escudo.naturalHeight * medida;
+    pincel.imageSmoothingQuality = "high";
+    pincel.shadowColor = "#fff"; // el bordecito blanco que lo separa de los colores
+    pincel.shadowBlur = 2.5 * escala;
+    for (let i = 0; i < 3; i++) pincel.drawImage(escudo, (tira.width - w) / 2, (tira.height - h) / 2, w, h);
+    tiras.push({ tira, x: lugar.left - origen.left - margen, y: lugar.top - origen.top - margen, medio: lugar.top - origen.top + lugar.height / 2 });
   };
   const pasarNombre = borde => {
     ctx.save();
@@ -669,10 +690,12 @@
     arrancar();
   }).observe(encabezado);
   quieta.addEventListener("change", arrancar);
-  // Las letras del club pueden llegar después: se vuelve a copiar el nombre con ellas.
-  document.fonts?.ready.then(() => {
+  // Las letras y el escudo pueden llegar después: se vuelven a copiar.
+  const copiarDeNuevo = () => {
     if (!ancho) return;
     escribirNombre();
     arrancar();
-  });
+  };
+  document.fonts?.ready.then(copiarDeNuevo);
+  escudo?.addEventListener("load", copiarDeNuevo);
 })();

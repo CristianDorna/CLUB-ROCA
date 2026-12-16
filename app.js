@@ -459,10 +459,10 @@
       if (i === actual) solapa.setAttribute("aria-current", "true"); else solapa.removeAttribute("aria-current");
     });
     const marcada = solapas[actual];
-    barra.scrollTo({ left: marcada.offsetLeft - (barra.clientWidth - marcada.offsetWidth) / 2, behavior: "smooth" });
+    barra.scrollTo({ top: marcada.offsetTop - (barra.clientHeight - marcada.offsetHeight) / 2, behavior: "smooth" });
   };
   const medir = () => {
-    alto = encabezado.offsetHeight + barra.offsetHeight;
+    alto = encabezado.offsetHeight; // las solapitas van al costado: no ocupan alto
     espera = conEfecto ? Math.round(raiz.clientHeight * (celular.matches ? PAUSA_CELULAR : PAUSA)) : 0;
     raiz.style.setProperty("--alto-barra", `${encabezado.offsetHeight}px`);
     raiz.style.setProperty("--alto-encabezado", `${alto}px`);
@@ -546,7 +546,6 @@
   const CAIDA = 20;      // lo que la tela puede bajar del encabezado (igual que en styles.css)
   const INCLINACION = .5; // los pliegues van en diagonal
   const PASO = 5;
-  const solapas = document.querySelectorAll(".solapas a"); // la tela pasa por detrás de ellas
   const quieta = window.matchMedia("(prefers-reduced-motion: reduce)");
   let ancho = 0, alto = 0, largoOnda = 0, pedido = 0, anterior = 0;
 
@@ -597,21 +596,6 @@
     ctx.fill();
     ctx.fillStyle = brillo;
     ctx.fill();
-
-    // Se recorta la forma de cada solapa: así se ven enteras, por delante de la bandera.
-    if (!solapas.length) return;
-    const origen = encabezado.getBoundingClientRect();
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "#000";
-    ctx.beginPath();
-    solapas.forEach(solapa => {
-      const lugar = solapa.getBoundingClientRect();
-      const x = lugar.left - origen.left, y = lugar.top - origen.top;
-      if (ctx.roundRect) ctx.roundRect(x, y, lugar.width, lugar.height, [9, 9, 0, 0]);
-      else ctx.rect(x, y, lugar.width, lugar.height);
-    });
-    ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
   };
 
   const cuadro = ahora => {

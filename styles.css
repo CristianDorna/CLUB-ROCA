@@ -144,17 +144,19 @@ img { display: block; max-width: 100%; }
 .hoja [tabindex="-1"]:focus { outline: none; }
 .hojas-activas .hoja::after { position: absolute; z-index: 5; inset: 0; content: ""; border-radius: inherit; background: #0a1330; opacity: var(--hoja-sombra, 0); pointer-events: none; }
 
-/* Solapitas con el nombre de cada sección, siempre a la vista debajo del encabezado. */
-/* Fondo: degradé azul, blanco y rojo, de izquierda a derecha. */
-.con-solapas { scroll-padding-top: var(--alto-encabezado, 120px); }
-.solapas { position: sticky; top: var(--alto-barra, 82px); z-index: 19; display: flex; justify-content: center; gap: 4px; padding: 7px 5% 0; overflow-x: auto; background: linear-gradient(90deg, var(--navy), var(--white) 50%, var(--red)); scrollbar-width: none; }
+/* Solapitas con el nombre de cada sección, siempre a la vista en el costado derecho, como las de una carpeta. */
+.con-solapas { scroll-padding-top: var(--alto-encabezado, 82px); }
+.solapas { position: fixed; top: calc(var(--alto-barra, 82px) + 24px); right: 0; bottom: 10px; z-index: 19; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding: 2px 0 2px 2px; overflow: hidden auto; scrollbar-width: none; pointer-events: none; }
 .solapas::-webkit-scrollbar { display: none; }
-.solapas a { position: relative; flex: 0 0 auto; padding: 8px 18px 9px; overflow: hidden; border-radius: 9px 9px 0 0; color: var(--white); background: var(--navy); font-size: 12px; font-weight: 600; text-decoration: none; transition: color .3s, background .3s; }
+.solapas a { position: relative; flex: 0 0 auto; padding: 15px 10px 15px 11px; overflow: hidden; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .75); color: var(--white); background: var(--navy); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; writing-mode: vertical-rl; transform: rotate(180deg); border-radius: 0 10px 10px 0; pointer-events: auto; transition: color .3s, background .3s, padding .3s; }
+/* Centradas de arriba abajo; si la pantalla es muy baja, se deslizan. */
+.solapas a:first-child { margin-top: auto; }
+.solapas a:last-child { margin-bottom: auto; }
 .solapas a:hover { background: var(--blue); }
-.solapas a[aria-current] { color: var(--white); background: var(--red); }
+.solapas a[aria-current] { padding-right: 16px; color: var(--white); background: var(--red); }
 .solapas a:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; }
 /* Línea roja que se llena mientras la próxima hoja está por aparecer. */
-.solapas a::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; content: ""; background: var(--red); transform: scaleX(var(--carga, 0)); transform-origin: left; }
+.solapas a::after { position: absolute; top: 0; right: 0; bottom: 0; width: 3px; content: ""; background: var(--red); transform: scaleY(var(--carga, 0)); transform-origin: bottom; }
 
 /* Nuestra historia */
 .historia { padding-top: 96px; padding-bottom: 40px; }
@@ -388,14 +390,21 @@ h2 .texto-azul { color: var(--blue); }
   .schedule-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .schedule-card img { height: 260px; }
   .pool { padding-right: 5%; padding-left: 5%; gap: 5%; }
+  /* Lugar a la derecha para las solapitas, así no tapan el contenido. */
+  html { --lugar-solapas: 56px; }
+  .con-solapas main .section-wrap, .con-solapas main .hero-content { width: calc(95% - var(--lugar-solapas)); margin-right: var(--lugar-solapas); margin-left: 5%; }
+  .con-solapas main .pool { padding-right: var(--lugar-solapas); }
   .merch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
   html { scroll-padding-top: 62px; }
   html.con-solapas { scroll-padding-top: var(--alto-encabezado, 108px); }
-  .solapas { justify-content: flex-start; padding-top: 6px; }
-  .solapas a { padding: 8px 13px 9px; }
+  .solapas { gap: 4px; }
+  .solapas a { padding: 11px 5px 11px 5px; font-size: 12px; }
+  .solapas a[aria-current] { padding-right: 9px; }
+  html { --lugar-solapas: 38px; }
+  .con-solapas .hero h1 { font-size: clamp(38px, 13.2vw, 76px); }
   .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; flex-wrap: nowrap; }
   .page-menu { margin-left: 0; }
   .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }
@@ -676,6 +685,7 @@ h2 .texto-azul { color: var(--blue); }
 .turnos-resumen { margin: 0; padding: 12px 14px; color: var(--navy); background: #eef0fb; border-radius: 6px; font-weight: 600; }
 .turnos-dia-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .turnos-dia-titulo strong { color: var(--navy); font: 600 16px var(--font-display); }
+.turnos-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 12px; border-radius: 4px; color: var(--navy); background: #eef0fa; font-size: 13px; }
 .turnos-item { flex-wrap: wrap; border-left: 4px solid #1d7a3e; }
 .turnos-ocupado { border-left-color: var(--blue); }
 .turnos-detalle { flex-basis: 100%; margin: 0; padding-top: 12px; border-top: 1px solid #e3e4ea; }

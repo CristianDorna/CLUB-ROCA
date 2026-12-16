@@ -530,7 +530,7 @@
 })();
 (() => {
   // Encabezado como una bandera: los colores del club flamean, con pliegues y brillo de tela.
-  // Está sujeta del lado izquierdo (como a un mástil), así el nombre del club se lee siempre.
+  // Está sujeta del lado izquierdo (como a un mástil), así el nombre del club, que ondula con ella, se lee siempre.
   const encabezado = document.querySelector(".site-header");
   const tela = document.createElement("canvas");
   const ctx = encabezado && tela.getContext("2d");
@@ -551,7 +551,52 @@
 
   // Altura de la ola (-1 a 1) en un punto de la tela; avanza desde el mástil hacia la punta.
   const ola = (u, t) => (Math.sin(u / largoOnda * 6.283 - t * 2.6) + .45 * Math.sin(u / largoOnda * 10.7 - t * 3.7 + 1.3)) / 1.45;
-  const fuerza = x => .12 + .88 * Math.min(1, x / (ancho * .7)); // casi nada junto al mástil, toda en la punta
+  const fuerza = x => .2 + .8 * Math.min(1, x / (ancho * .55)); // poca junto al mástil, toda en la punta
+
+  // Nombre del club: se copia de la página a una tira por renglón, y cada tira ondula con la tela.
+  // El texto original sigue en su lugar, transparente (.nombre-en-tela en styles.css).
+  const renglones = Array.from(encabezado.querySelectorAll(".brand strong, .brand small"));
+  let escala = 1;
+  let tiras = [];
+  const escribirNombre = () => {
+    encabezado.classList.remove("nombre-en-tela"); // para leer los colores verdaderos
+    const origen = encabezado.getBoundingClientRect();
+    tiras = renglones.flatMap(renglon => {
+      const lugar = renglon.getBoundingClientRect();
+      if (!lugar.width) return []; // en celulares chicos el nombre no se muestra
+      const letra = getComputedStyle(renglon);
+      const tira = document.createElement("canvas");
+      const margen = 2;
+      tira.width = Math.ceil((lugar.width + margen * 2) * escala);
+      tira.height = Math.ceil((lugar.height + margen * 2) * escala);
+      const pincel = tira.getContext("2d");
+      pincel.scale(escala, escala);
+      pincel.font = `${letra.fontWeight} ${letra.fontSize} ${letra.fontFamily}`;
+      pincel.fillStyle = letra.color;
+      const { fontBoundingBoxAscent: sube, fontBoundingBoxDescent: baja } = pincel.measureText("M");
+      const base = margen + (lugar.height + sube - baja) / 2;
+      const espacio = parseFloat(letra.letterSpacing) || 0;
+      let x = margen;
+      for (const signo of renglon.textContent) {
+        pincel.fillText(signo, x, base);
+        x += pincel.measureText(signo).width + espacio;
+      }
+      return [{ tira, x: lugar.left - origen.left - margen, y: lugar.top - origen.top - margen, medio: lugar.top - origen.top + lugar.height / 2 }];
+    });
+    encabezado.classList.toggle("nombre-en-tela", tiras.length > 0);
+  };
+  const pasarNombre = borde => {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    tiras.forEach(({ tira, x, y, medio }) => {
+      const izquierda = Math.round(x * escala);
+      for (let i = 0; i < tira.width; i += 2) {
+        const corrido = borde(medio / alto, (izquierda + i) / escala) - medio; // cuánto sube o baja la tela ahí
+        ctx.drawImage(tira, i, 0, 2, tira.height, izquierda + i, (y + corrido) * escala, 2, tira.height);
+      }
+    });
+    ctx.restore();
+  };
 
   const dibujar = t => {
     const amplitud = CAIDA / 2 - 1;
@@ -577,6 +622,7 @@
       trazar(parte);
       ctx.fill();
     });
+    pasarNombre(borde); // antes de la luz, para que también tome los pliegues
 
     // Luz y sombra de los pliegues, según hacia dónde mira la tela en cada punto.
     const largo = ancho + (alto + CAIDA) * INCLINACION;
@@ -614,12 +660,19 @@
     ancho = encabezado.offsetWidth;
     alto = encabezado.offsetHeight;
     largoOnda = Math.min(185, Math.max(115, ancho * .2));
-    const escala = Math.min(2, window.devicePixelRatio || 1);
+    escala = Math.min(2, window.devicePixelRatio || 1);
     tela.width = Math.round(ancho * escala);
     tela.height = Math.round((alto + CAIDA) * escala);
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
+    if (ancho) escribirNombre();
     if (ancho) dibujar(quieta.matches ? 1.2 : performance.now() / 1000); // al cambiar el tamaño se borra
     arrancar();
   }).observe(encabezado);
   quieta.addEventListener("change", arrancar);
+  // Las letras del club pueden llegar después: se vuelve a copiar el nombre con ellas.
+  document.fonts?.ready.then(() => {
+    if (!ancho) return;
+    escribirNombre();
+    arrancar();
+  });
 })();

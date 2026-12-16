@@ -410,7 +410,7 @@
     }
     const boton = (red, url, descripcion) => {
       const nodo = el("a", `telefono-boton telefono-${red.toLowerCase()}`);
-      nodo.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${LOGOS[red]}</svg>${red}`;
+      nodo.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${LOGOS[red]}</svg>${red}`;
       nodo.href = url;
       nodo.target = "_blank";
       nodo.rel = "noreferrer";

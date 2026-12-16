@@ -5,7 +5,9 @@
 //   detalle   una frase corta: para qué sirve ese número o quién atiende
 //   whatsapp  el número con característica, sin 0 y sin 15.  Ejemplo: "11 1234-5678"
 //             Mientras esté vacío (""), ese contacto no aparece en la página.
+//             En la página no se muestra: se usa solo para el botón de WhatsApp.
 //   mensaje   lo que ya aparece escrito cuando se abre WhatsApp
+//   instagram (opcional) la cuenta que abre el botón de Instagram, si no es la del club.  Ejemplo: instagram: "otra_cuenta"
 // OJO: los números 11 0000-000X son de prueba. Cambialos por los reales antes de publicar.
 window.CLUB_ROCA_TELEFONOS = [
   { nombre: "Secretaría", detalle: "Consultas generales y cómo asociarse.", whatsapp: "11 0000-0001", mensaje: "¡Hola! Quiero hacer una consulta sobre el Club Roca." },

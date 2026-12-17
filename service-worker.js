@@ -1,4 +1,4 @@
-const CACHE_NAME = "club-roca-v106";
+const CACHE_NAME = "club-roca-v108";
 const APP_FILES = [
   "./",
   "./index.html",

@@ -114,8 +114,74 @@
     return `Algo salió mal. Probá de nuevo en un rato.${detalle ? ` (Detalle: ${detalle})` : ""}`;
   };
 
-  // Achica la foto (para que suba rápido) y revisa si el borde de la imagen es parejo (fondo liso).
-  const prepararFoto = async archivo => {
+  // ---------- Foto sin fondo ----------
+  // La persona se recorta en el propio navegador con MediaPipe (carpeta mediapipe/): la foto no pasa por otro servicio.
+  const FONDO_FOTO = "rgba(255, 255, 255, 0.7)"; // blanco con 70% de opacidad
+  let recortador = null;
+  const cargarRecortador = () => {
+    recortador ??= (async () => {
+      const ruta = archivo => new URL(`mediapipe/${archivo}`, document.baseURI).href;
+      const { ImageSegmenter } = await import(ruta("vision_bundle.mjs"));
+      return ImageSegmenter.createFromOptions(
+        { wasmLoaderPath: ruta("vision_wasm_internal.js"), wasmBinaryPath: ruta("vision_wasm_internal.wasm") },
+        {
+          baseOptions: { modelAssetPath: ruta("selfie_segmenter.tflite"), delegate: "CPU" },
+          runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false
+        }
+      );
+    })().catch(error => {
+      recortador = null; // para volver a intentar con la próxima foto
+      throw error;
+    });
+    return recortador;
+  };
+
+  // Cambia el fondo del lienzo por FONDO_FOTO. Devuelve false (sin tocarlo) si no encuentra a una persona.
+  const cambiarFondo = async canvas => {
+    const resultado = (await cargarRecortador()).segment(canvas);
+    const [mascara] = resultado.confidenceMasks;
+    const confianza = mascara.getAsFloat32Array();
+    const recorte = document.createElement("canvas");
+    recorte.width = mascara.width;
+    recorte.height = mascara.height;
+    const ctxRecorte = recorte.getContext("2d");
+    const datos = ctxRecorte.createImageData(recorte.width, recorte.height);
+    let persona = 0;
+    confianza.forEach((valor, i) => {
+      // Borde suave pero angosto, para que no quede un halo del fondo original.
+      const t = Math.min(1, Math.max(0, (valor - 0.35) / 0.45));
+      datos.data[i * 4 + 3] = Math.round(255 * t * t * (3 - 2 * t));
+      if (valor > 0.5) persona++;
+    });
+    const encontrada = persona / confianza.length > 0.05;
+    resultado.close();
+    if (!encontrada) return false;
+
+    ctxRecorte.putImageData(datos, 0, 0);
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(recorte, 0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = FONDO_FOTO;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    return true;
+  };
+
+  // Cada foto se prepara una sola vez, aunque se use para la vista previa y después para subirla.
+  const fotosPreparadas = new WeakMap();
+  const prepararFoto = archivo => {
+    if (!fotosPreparadas.has(archivo)) {
+      const preparada = procesarFoto(archivo);
+      fotosPreparadas.set(archivo, preparada);
+      preparada.catch(() => fotosPreparadas.delete(archivo));
+    }
+    return fotosPreparadas.get(archivo);
+  };
+
+  // Achica la foto (para que suba rápido), revisa si el borde es parejo (fondo liso) y le cambia el fondo.
+  const procesarFoto = async archivo => {
     const imagen = await createImageBitmap(archivo);
     const escala = Math.min(1, FOTO_LADO_MAX / Math.max(imagen.width, imagen.height));
     const canvas = document.createElement("canvas");
@@ -145,8 +211,16 @@
     }
     const desvio = suma.reduce((total, s, c) => total + Math.sqrt(Math.max(0, sumaCuadrados[c] / cantidad - (s / cantidad) ** 2)), 0) / 3;
 
-    const blob = await new Promise(listo => canvas.toBlob(listo, "image/jpeg", 0.88));
-    return { blob, fondoIrregular: desvio > 42, vertical: height >= width };
+    let sinFondo = false;
+    try {
+      sinFondo = await cambiarFondo(canvas);
+    } catch (error) {
+      console.error("No se pudo quitar el fondo; la foto queda como está:", error);
+    }
+    // El JPG no admite transparencia: WebP, o PNG si el navegador no sabe hacer WebP (Safari).
+    const blob = await new Promise(listo => canvas.toBlob(listo, sinFondo ? "image/webp" : "image/jpeg", 0.88));
+    const extension = { "image/webp": "webp", "image/png": "png" }[blob.type] || "jpg";
+    return { blob, extension, sinFondo, fondoIrregular: desvio > 42, vertical: height >= width };
   };
 
   // ---------- Ingreso y registro ----------
@@ -372,26 +446,34 @@
     fotoAviso.hidden = true;
     mostrarError(formAlta, "");
     if (!archivo) return;
+    fotoAviso.textContent = "Quitando el fondo… La primera vez puede tardar unos segundos.";
+    fotoAviso.hidden = false;
     try {
-      const { blob, fondoIrregular, vertical } = await prepararFoto(archivo);
-      fotoLista = blob;
+      const foto = await prepararFoto(archivo);
+      if (formAlta.foto.files[0] !== archivo) return; // mientras tanto eligió otra
+      const { blob, sinFondo, fondoIrregular, vertical } = foto;
+      fotoLista = foto;
       if (fotoPrevia.src) URL.revokeObjectURL(fotoPrevia.src);
       fotoPrevia.src = URL.createObjectURL(blob);
       fotoPrevia.hidden = false;
       $("[data-foto-vacio]").hidden = true;
       const avisos = [];
-      if (fondoIrregular) avisos.push("El fondo no parece liso. Probá sacarla frente a una pared lisa.");
+      if (!sinFondo) avisos.push("No pudimos quitar el fondo: la foto queda como la sacaste.");
+      if (!sinFondo && fondoIrregular) avisos.push("El fondo no parece liso. Probá sacarla frente a una pared lisa.");
       if (!vertical) avisos.push("La foto está apaisada; queda mejor vertical, de frente.");
       fotoAviso.textContent = avisos.join(" ");
       fotoAviso.hidden = avisos.length === 0;
     } catch (error) {
       console.error(error);
+      if (formAlta.foto.files[0] !== archivo) return;
+      fotoAviso.hidden = true;
       mostrarError(formAlta, "No pudimos leer esa imagen. Probá con otra foto (JPG o PNG).");
     }
   });
 
   formAlta?.addEventListener("submit", async event => {
     event.preventDefault();
+    if (!fotoLista && !fotoAviso.hidden) return mostrarError(formAlta, "Esperá un momento: estamos preparando la foto.");
     if (!fotoLista) return mostrarError(formAlta, "Elegí o sacá una foto de frente con fondo liso.");
     const disciplinas = esJugador() ? disciplinasElegidas() : [];
     if (esJugador() && !disciplinas.length) return mostrarError(formAlta, "Marcá al menos una disciplina en la que vas a jugar.");
@@ -399,8 +481,8 @@
     mostrarError(formAlta, "");
     ocupado(formAlta, true, "Enviando…");
     try {
-      const path = `${socio.id}/foto-${Date.now()}.jpg`;
-      const { error: errorSubida } = await sb.storage.from("fotos-socios").upload(path, fotoLista, { contentType: "image/jpeg" });
+      const path = `${socio.id}/foto-${Date.now()}.${fotoLista.extension}`;
+      const { error: errorSubida } = await sb.storage.from("fotos-socios").upload(path, fotoLista.blob, { contentType: fotoLista.blob.type });
       if (errorSubida) throw errorSubida;
       const { error } = await sb.rpc("solicitar_alta", { foto: path, disciplinas });
       if (error) throw error;

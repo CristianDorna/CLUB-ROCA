@@ -484,9 +484,9 @@
   };
 
   const subirFoto = async (socioId, archivo) => {
-    const { blob } = await prepararFoto(archivo);
-    const path = `${socioId}/foto-${Date.now()}.jpg`;
-    const { error } = await sb.storage.from("fotos-socios").upload(path, blob, { contentType: "image/jpeg" });
+    const { blob, extension } = await prepararFoto(archivo);
+    const path = `${socioId}/foto-${Date.now()}.${extension}`;
+    const { error } = await sb.storage.from("fotos-socios").upload(path, blob, { contentType: blob.type });
     if (error) throw error;
     return path;
   };
@@ -504,12 +504,24 @@
   formCargar.dni.addEventListener("input", () => {
     if (!formCargar.password.value) formCargar.password.value = claveAlAzar();
   });
-  formCargar.foto.addEventListener("change", () => {
+  formCargar.foto.addEventListener("change", async () => {
     const archivo = formCargar.foto.files[0];
-    if (previa.src) URL.revokeObjectURL(previa.src);
-    previa.hidden = !archivo;
-    $("[data-cargar-foto-vacio]").hidden = Boolean(archivo);
-    if (archivo) previa.src = URL.createObjectURL(archivo);
+    const vacio = $("[data-cargar-foto-vacio]");
+    previa.hidden = true;
+    vacio.hidden = false;
+    vacio.textContent = archivo ? "Quitando el fondo…" : "Foto";
+    if (!archivo) return;
+    try {
+      const { blob } = await prepararFoto(archivo);
+      if (formCargar.foto.files[0] !== archivo) return; // mientras tanto eligió otra
+      if (previa.src) URL.revokeObjectURL(previa.src);
+      previa.src = URL.createObjectURL(blob);
+      previa.hidden = false;
+      vacio.hidden = true;
+    } catch (error) {
+      console.error(error);
+      if (formCargar.foto.files[0] === archivo) vacio.textContent = "No pudimos leer esa imagen";
+    }
   });
 
   // La cuenta del socio se crea con un cliente aparte para no cerrar la sesión del directivo.
@@ -557,6 +569,7 @@
       ok.hidden = false;
       formCargar.reset();
       previa.hidden = true;
+      $("[data-cargar-foto-vacio]").textContent = "Foto";
       $("[data-cargar-foto-vacio]").hidden = false;
     } catch (error) {
       mostrarError(formCargar, /Ya existe|No se pudo crear/.test(error.message) ? error.message : traducirError(error));

@@ -110,16 +110,17 @@ img { display: block; max-width: 100%; }
 .hero-pausa:focus-visible, .button-ghost:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
 /* A los 5 segundos de video los textos se van como un tren: cada renglón es un vagón
-   (tirón del enganche y acelera). Los botones quedan. app.js pone y saca .hero-en-viaje. */
+   (tirón del enganche y acelera). Los botones de historia y video van como último vagón; los de sonido y pausa quedan. app.js pone y saca .hero-en-viaje. */
 .hero h1 .hero-vagon { display: block; }
 .hero-con-video .hero-shade { transition: opacity 1.6s ease; }
 .hero-vagon { animation: vagon-llega 1.3s cubic-bezier(.12, .75, .25, 1) backwards; }
 .hero-en-viaje .hero-vagon { animation: vagon-sale 2.2s both; pointer-events: none; }
 .hero-en-viaje .hero-vagon:nth-child(2) { animation-delay: .22s; }
 .hero-en-viaje .hero-copy.hero-vagon { animation-delay: .44s; }
+.hero-en-viaje .hero-acciones.hero-vagon { animation-delay: .66s; }
 .hero-en-viaje .hero-shade { opacity: .45; transition-delay: 1.4s; }
 /* Sin la sombra, los botones transparentes necesitan fondo propio para leerse. */
-.hero-en-viaje .button-ghost, .hero-en-viaje .hero-controles .hero-pausa { background-color: rgba(13, 22, 56, .78); }
+.hero-en-viaje .button-ghost { background-color: rgba(13, 22, 56, .78); }
 @keyframes vagon-sale {
   0% { transform: none; opacity: 1; animation-timing-function: ease-out; }
   14% { transform: translateX(-16px); animation-timing-function: ease-in-out; }
@@ -276,6 +277,20 @@ h2 .texto-azul { color: var(--blue); }
 .pool h2 { margin: 16px 0 17px; font: 600 clamp(40px, 5vw, 59px)/1.02 var(--font-display); letter-spacing: -.04em; }
 .pool-copy > p { color: #d5d9e7; font-size: 14px; line-height: 1.8; }
 .pool-copy .pool-note { margin: 15px 0 25px; color: #aeb6ce; font-size: 11px; }
+.boton-pileta { display: inline-flex; align-items: center; gap: 12px; padding: 7px 24px 7px 7px; border-radius: 999px; color: var(--navy); background: var(--white); box-shadow: 0 8px 22px rgba(0, 0, 0, .25); font-size: 14px; font-weight: 700; text-decoration: none; transition: color .2s, background .2s, transform .2s, box-shadow .2s; }
+.boton-pileta-icono { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--white); background: var(--blue); transition: background .2s; }
+.boton-pileta:hover { color: var(--white); background: var(--red); transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0, 0, 0, .32); }
+.boton-pileta:hover .boton-pileta-icono { background: var(--navy); }
+.boton-pileta[hidden] { display: none; }
+.boton-pileta-logo { background: var(--white); box-shadow: inset 0 0 0 2px var(--blue); }
+.boton-pileta-logo img { width: 28px; height: 28px; object-fit: contain; mix-blend-mode: multiply; }
+.boton-pileta:hover .boton-pileta-logo { background: var(--white); box-shadow: inset 0 0 0 2px var(--navy); }
+.boton-pileta-play { padding-left: 3px; font-size: 12px; }
+/* Los de sonido y pausa del video: más chicos y semitransparentes, para no tapar el video. */
+.boton-chico { gap: 8px; padding: 4px 14px 4px 4px; border: 0; background: rgba(255, 255, 255, .6); box-shadow: 0 4px 14px rgba(0, 0, 0, .2); backdrop-filter: blur(6px); font: 700 11px var(--font-body); cursor: pointer; }
+.boton-chico .boton-pileta-icono { width: 24px; height: 24px; }
+.boton-chico:hover { background: rgba(223, 48, 43, .85); }
+.boton-pileta:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
 .pool-posters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 15px; }
 .pool-poster { padding: 8px 8px 0; color: var(--ink); background: var(--white); text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .pool-poster:nth-child(2) { margin-top: 40px; }
@@ -494,6 +509,7 @@ h2 .texto-azul { color: var(--blue); }
   .hero-con-video .hero-controles { position: relative; bottom: auto; margin-top: 20px; }
   .hero-con-video::after { flex: 3 0 24px; content: ""; }
   .hero-acciones .button { flex: 1 1 auto; justify-content: center; }
+  .hero-acciones .boton-pileta { width: 230px; }
   .historia { padding-top: 64px; padding-bottom: 20px; }
   .historia-encabezado h2 { font-size: 34px; }
   .historia-grid { grid-template-columns: 1fr; gap: 26px; margin-top: 26px; }

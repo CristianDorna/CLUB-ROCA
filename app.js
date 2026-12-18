@@ -283,7 +283,7 @@
   // Los navegadores no dejan arrancar con sonido: empieza en silencio y se activa con el botón.
   const pintarSonido = () => {
     if (!sonido) return;
-    sonido.innerHTML = video.muted ? '<span aria-hidden="true">🔊</span> Activar' : '<span aria-hidden="true">🔇</span> Silenciar';
+    sonido.innerHTML = video.muted ? '<span class="boton-pileta-icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></span>Activar' : '<span class="boton-pileta-icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></span>Silenciar';
     sonido.setAttribute("aria-label", video.muted ? "Activar sonido" : "Silenciar");
     sonido.setAttribute("aria-pressed", String(!video.muted));
   };
@@ -301,7 +301,7 @@
   pintarSonido();
   const pintar = () => {
     const pausado = video.paused;
-    boton.textContent = pausado ? "Reproducir video" : "Pausar video";
+    boton.innerHTML = pausado ? '<span class="boton-pileta-icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>Reproducir video' : '<span class="boton-pileta-icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></span>Pausar video';
     boton.setAttribute("aria-pressed", String(pausado));
   };
   const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");

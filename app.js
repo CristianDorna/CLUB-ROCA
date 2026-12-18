@@ -27,15 +27,19 @@
   const track = document.querySelector("[data-sponsor-track]");
   if (!track) return;
 
-  // Entre cada sponsor van los dos logos del Roca.
-  const makeClubSeparator = () => {
+  // Entre cada sponsor va un logo del Roca, alternando: escudo, sponsor, logo del ferrocarril, sponsor, escudo…
+  const LOGOS_CLUB = ["fotos/escudo.svg", "fotos/logo%20ferrocarril%20gral%20roca.jpg"];
+  const makeClubSeparator = src => {
     const separator = document.createElement("div");
     separator.className = "sponsor-club";
     separator.setAttribute("aria-hidden", "true");
-    separator.innerHTML = '<img src="fotos/escudo.svg" alt=""><img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="">';
+    separator.innerHTML = `<img src="${src}" alt="">`;
     return separator;
   };
-  const originals = Array.from(track.children).flatMap(sponsor => [sponsor, makeClubSeparator()]);
+  const sponsors = Array.from(track.children);
+  // Con una cantidad impar de sponsors se repite la lista, para que al volver a empezar siga la alternancia.
+  const ronda = sponsors.length % 2 ? [...sponsors, ...sponsors.map(sponsor => sponsor.cloneNode(true))] : sponsors;
+  const originals = ronda.flatMap((sponsor, i) => [makeClubSeparator(LOGOS_CLUB[i % 2]), sponsor]);
   const build = () => {
     track.replaceChildren(...originals.map(item => item.cloneNode(true)));
     const viewportWidth = track.parentElement.offsetWidth;

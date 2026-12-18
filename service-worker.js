@@ -1,4 +1,6 @@
-const CACHE_NAME = "club-roca-v110";
+// Al subir este número, poner el mismo en el "?v=" de styles.css y de los .js en todas las páginas:
+// así el navegador y Cloudflare piden los archivos nuevos en vez de usar copias guardadas.
+const CACHE_NAME = "club-roca-v111";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -109,6 +111,6 @@ self.addEventListener("fetch", event => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then(cachedResponse => cachedResponse || Promise.reject(new Error("Sin conexión"))))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then(cachedResponse => cachedResponse || Promise.reject(new Error("Sin conexión"))))
   );
 });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- Seguridad: solo lo del propio sitio, las letras de Google y videos de YouTube. También el contador de visitas de Cloudflare. Lo demás lo bloquea el navegador. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://cloudflareinsights.com https://skcbwurgsxtchsbqlwyt.supabase.co; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101f4d">
@@ -16,9 +16,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=113">
-  <script src="telefonos.js?v=113" defer></script>
-  <script src="app.js?v=113" defer></script>
+  <link rel="stylesheet" href="styles.css?v=114">
+  <script src="telefonos.js?v=114" defer></script>
+  <script src="app.js?v=114" defer></script>
+  <script src="contador.js?v=114" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -311,7 +312,10 @@
       <img src="fotos/logo%20ferrocarril%20gral%20roca.jpg" alt="" width="46" height="46">
       <span><strong>CLUB ROCA</strong><small>FERROCARRIL GRAL. ROCA</small></span>
     </a>
-    <span>Un lugar para encontrarnos.</span>
+    <div class="footer-centro">
+      <span class="footer-lema">Un lugar para encontrarnos.</span>
+      <small class="contador-visitas" data-contador hidden><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span data-contador-numero></span> visitas</small>
+    </div>
     <a href="#inicio">Volver arriba ↑</a>
   </footer>
     </div>

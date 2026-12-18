@@ -343,7 +343,12 @@ h2 .texto-azul { color: var(--blue); }
 .footer-brand img { width: 42px; height: 42px; }
 .footer-brand strong { font-size: 14px; }
 .footer-brand small { font-size: 7px; }
-.site-footer > span, .site-footer > a:last-child { color: var(--muted); font-size: 11px; }
+.site-footer > span, .footer-lema, .site-footer > a:last-child { color: var(--muted); font-size: 11px; }
+.footer-centro { display: grid; justify-items: center; gap: 5px; }
+/* Contador de visitas (contador.js): chiquito, debajo del lema. */
+.footer-lema { color: var(--blue); }
+.contador-visitas { display: inline-flex; align-items: center; gap: 4px; color: var(--red); font-weight: 600; font-size: 10px; }
+.contador-visitas[hidden] { display: none; }
 .site-footer > a:last-child { text-decoration: none; }
 
 .detail-page { width: min(1120px, 85%); margin: 0 auto; padding: 36px 0 85px; }
@@ -531,7 +536,8 @@ h2 .texto-azul { color: var(--blue); }
   .telefonos { padding-bottom: 67px; }
   .sponsors { padding: 20px 0 16px; }
   .sponsor-track { --logo-height: 50px; --logo-gap: 36px; }
-  .site-footer > span { display: none; }
+  .site-footer > span, .footer-lema { display: none; }
+  .footer-centro { order: 3; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

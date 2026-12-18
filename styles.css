@@ -247,8 +247,8 @@ h2 .texto-azul { color: var(--blue); }
 .album button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
 .activities { padding-top: 70px; padding-bottom: 95px; }
-/* Recuadro con los colores del club (azul, blanco y rojo, en diagonal): bienvenida, instalaciones, actividades, horarios, teléfonos útiles y cada dato de contacto. */
-.quick-facts > div, .facility-card, .program-link, .schedule-card, .telefono, .contact-row { border: 4px solid transparent; border-radius: 12px; background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
+/* Recuadro con los colores del club (azul, blanco y rojo, en diagonal): bienvenida, instalaciones, actividades, horarios, teléfonos útiles, preguntas frecuentes y cada dato de contacto. */
+.quick-facts > div, .facility-card, .program-link, .schedule-card, .telefono, .contact-row, .pregunta { border: 4px solid transparent; border-radius: 12px; background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
 .program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
 .program-link { min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .program-link:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #d9dbe6, 0 10px 24px rgba(14, 26, 65, .1); }
@@ -294,6 +294,18 @@ h2 .texto-azul { color: var(--blue); }
 .contact-row strong { font-size: 13px; line-height: 1.5; }
 /* Botones de ubicación e Instagram: mismos que los de teléfonos útiles. */
 .contacto-mapa { background: var(--navy); }
+
+/* Preguntas frecuentes: cada una se abre y se cierra al tocarla. */
+.preguntas { padding-top: 80px; padding-bottom: 90px; }
+.preguntas h2 { margin: 15px 0 26px; font: 600 clamp(30px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.04em; }
+.preguntas-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.pregunta summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 18px; color: var(--navy); font: 600 15px/1.35 var(--font-display); list-style: none; cursor: pointer; }
+.pregunta summary::-webkit-details-marker { display: none; }
+.pregunta summary::after { flex: 0 0 auto; display: grid; width: 26px; height: 26px; place-items: center; content: "+"; color: var(--white); background: var(--navy); border-radius: 50%; font: 700 17px/1 var(--font-body); transition: transform .2s, background .2s; }
+.pregunta[open] summary::after { background: var(--red); transform: rotate(45deg); }
+.pregunta summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+.pregunta p { margin: 0; padding: 0 18px 16px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.pregunta a { color: var(--blue); font-weight: 700; }
 
 .telefonos { padding-bottom: 95px; }
 .telefonos h2 { margin: 15px 0 10px; font: 600 clamp(30px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.04em; }
@@ -389,6 +401,8 @@ h2 .texto-azul { color: var(--blue); }
 .detail-bottom a { flex: 0 0 auto; color: var(--blue); font-size: 12px; font-weight: 700; text-decoration: none; }
 
 @media (max-width: 900px) {
+  .preguntas-lista { grid-template-columns: 1fr; }
+  .preguntas { padding-top: 60px; padding-bottom: 67px; }
   .site-header { height: auto; min-height: 82px; flex-wrap: wrap; gap: 8px; padding: 8px 5%; }
   .section-wrap { width: 90%; }
   .hero-content { width: 90%; }

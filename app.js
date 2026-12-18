@@ -153,10 +153,13 @@
 })();
 (() => {
   // Álbum de fotos: cada tarjeta con una lista [data-album] se abre a pantalla completa.
-  // Los horarios de la semana (.schedule-card) se ven en el mismo visor, sin salir de la página.
+  // Los horarios de la semana y los avisos de pileta se ven en el mismo visor, sin salir de la página.
   const albums = document.querySelectorAll("[data-album]");
-  const horarios = Array.from(document.querySelectorAll(".schedule-card"));
-  if (!albums.length && !horarios.length) return;
+  const GRUPOS = [
+    { titulo: "Actividades de la semana", tarjetas: Array.from(document.querySelectorAll(".schedule-card")) },
+    { titulo: "Pileta, temporada 2026/2027", tarjetas: Array.from(document.querySelectorAll(".pool-poster")) }
+  ].filter(grupo => grupo.tarjetas.length);
+  if (!albums.length && !GRUPOS.length) return;
 
   const dialog = document.createElement("dialog");
   dialog.className = "album";
@@ -261,13 +264,15 @@
     });
   });
 
-  // Horarios de la semana: se abren en el visor, con todos los días para pasar de uno a otro.
-  const diasDeLaSemana = horarios.map(tarjeta => ({ src: tarjeta.href, alt: tarjeta.querySelector("img").alt }));
-  horarios.forEach((tarjeta, i) => tarjeta.addEventListener("click", event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return; // abrir en otra pestaña, si lo piden
-    event.preventDefault();
-    abrirFotos("Actividades de la semana", diasDeLaSemana, i);
-  }));
+  // Horarios y avisos: se abren en el visor, con las demás imágenes del grupo para pasar de una a otra.
+  GRUPOS.forEach(({ titulo, tarjetas }) => {
+    const imagenes = tarjetas.map(tarjeta => ({ src: tarjeta.href, alt: tarjeta.querySelector("img").alt }));
+    tarjetas.forEach((tarjeta, i) => tarjeta.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return; // abrir en otra pestaña, si lo piden
+      event.preventDefault();
+      abrirFotos(titulo, imagenes, i);
+    }));
+  });
 })();
 (() => {
   // Video de fondo de la portada: botón para pausarlo y, si la persona pidió menos movimiento, queda quieto.

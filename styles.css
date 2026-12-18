@@ -247,8 +247,8 @@ h2 .texto-azul { color: var(--blue); }
 .album button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
 .activities { padding-top: 70px; padding-bottom: 95px; }
-/* Recuadro con los colores del club (azul, blanco y rojo, en diagonal): bienvenida, instalaciones, actividades, horarios y teléfonos útiles. */
-.quick-facts > div, .facility-card, .program-link, .schedule-card, .telefono { border: 4px solid transparent; border-radius: 12px; background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
+/* Recuadro con los colores del club (azul, blanco y rojo, en diagonal): bienvenida, instalaciones, actividades, horarios, teléfonos útiles y cada dato de contacto. */
+.quick-facts > div, .facility-card, .program-link, .schedule-card, .telefono, .contact-row { border: 4px solid transparent; border-radius: 12px; background: linear-gradient(var(--white), var(--white)) padding-box, linear-gradient(135deg, var(--navy) 42%, var(--white) 42% 58%, var(--red) 58%) border-box; box-shadow: 0 0 0 1px #d9dbe6, 0 4px 14px rgba(14, 26, 65, .07); }
 .program-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 30px; }
 .program-link { min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 17px; color: var(--navy); text-decoration: none; transition: transform .2s, box-shadow .2s; }
 .program-link:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #d9dbe6, 0 10px 24px rgba(14, 26, 65, .1); }
@@ -286,14 +286,14 @@ h2 .texto-azul { color: var(--blue); }
 .contact { display: grid; grid-template-columns: 1fr .8fr; align-items: center; gap: 9%; padding-top: 93px; padding-bottom: 95px; }
 .contact h2 { margin: 15px 0; }
 .contact > div:first-child > p { max-width: 390px; }
-.contact-card { padding: 5px 25px; background: var(--white); border: 1px solid #e9e9e7; }
-.contact-row { display: grid; grid-template-columns: 38px 1fr 30px; align-items: center; gap: 13px; padding: 20px 0; }
-.contact-row + .contact-row { border-top: 1px solid #e8e8e8; }
+.contact-card { display: grid; gap: 14px; }
+.contact-row { display: grid; grid-template-columns: 38px 1fr 94px; align-items: center; gap: 13px; padding: 18px 22px; }
 .contact-icon { display: grid; width: 36px; height: 36px; place-items: center; color: var(--blue); background: #eef0fb; border-radius: 50%; }
 .contact-row div { display: grid; gap: 5px; }
 .contact-row small { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
 .contact-row strong { font-size: 13px; line-height: 1.5; }
-.contact-row > a { color: var(--blue); font-weight: 700; text-decoration: none; }
+/* Botones de ubicación e Instagram: mismos que los de teléfonos útiles. */
+.contacto-mapa { background: var(--navy); }
 
 .telefonos { padding-bottom: 95px; }
 .telefonos h2 { margin: 15px 0 10px; font: 600 clamp(30px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.04em; }
@@ -511,7 +511,7 @@ h2 .texto-azul { color: var(--blue); }
   .pool-poster span { font-size: 11px; }
   .pool-poster b { font-size: 9px; }
   .contact { gap: 26px; padding-top: 67px; padding-bottom: 67px; }
-  .contact-card { padding: 3px 15px; }
+  .contact-row { padding: 16px 15px; }
   .site-footer { flex-wrap: wrap; padding: 15px 5%; }
   .telefonos { padding-bottom: 67px; }
   .sponsors { padding: 20px 0 16px; }

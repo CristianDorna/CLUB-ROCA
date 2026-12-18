@@ -1293,5 +1293,26 @@ revoke all on public.pagos_para_revisar from anon, authenticated;
 -- delete from auth.mfa_factors
 --  where user_id = (select id from public.socios where dni = '12345678');
 
+-- ---------- Contador de visitas de la portada ----------
+-- Solo guarda el total: nada de quién entró. La portada (contador.js) suma una visita por navegador por día.
+create table if not exists public.visitas (
+  id smallint primary key default 1 check (id = 1),
+  total bigint not null default 0
+);
+insert into public.visitas (id) values (1) on conflict (id) do nothing;
+alter table public.visitas enable row level security;
+revoke all on public.visitas from anon, authenticated;
+
+create or replace function public.sumar_visita()
+returns bigint language sql security definer set search_path = '' as $$
+  update public.visitas set total = total + 1 where id = 1 returning total;
+$$;
+create or replace function public.ver_visitas()
+returns bigint language sql stable security definer set search_path = '' as $$
+  select total from public.visitas where id = 1;
+$$;
+revoke execute on function public.sumar_visita(), public.ver_visitas() from public;
+grant execute on function public.sumar_visita(), public.ver_visitas() to anon, authenticated;
+
 -- ---------- Al final: que la página vea enseguida los cambios de la base ----------
 notify pgrst, 'reload schema';

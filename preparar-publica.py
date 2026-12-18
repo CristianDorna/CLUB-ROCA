@@ -8,7 +8,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ACTIVIDADES = r"futbol-infantil|futbol-femenino|arqueria|taekwondo|pileta"
-ARCHIVOS = ["index.html", "CNAME", "app.js", "telefonos.js", "styles.css", "manifest.webmanifest", "service-worker.js"]
+ARCHIVOS = ["index.html", "CNAME", "app.js", "telefonos.js", "contador.js", "styles.css", "manifest.webmanifest", "service-worker.js"]
+# La única conexión permitida con la base: el contador de visitas (contador.js y su permiso en index.html).
+PERMITIDO = "https://skcbwurgsxtchsbqlwyt.supabase.co"
 PROHIBIDO = re.compile(rf"(?:socios|directivos|tienda|turnos)[\w-]*\.(?:html|js)|supabase|(?:{ACTIVIDADES})\.html", re.I)
 
 
@@ -38,7 +40,7 @@ def main():
     archivos["service-worker.js"] = sw.encode("utf-8")
 
     for nombre, datos in archivos.items():
-        if PROHIBIDO.search(datos.decode("utf-8")):
+        if PROHIBIDO.search(datos.decode("utf-8").replace(PERMITIDO, "")):
             sys.exit(f"Quedó una mención a socios o a la tienda en {nombre}: no se tocó nada.")
 
     # Solo las fotos y los videos que usa la portada.

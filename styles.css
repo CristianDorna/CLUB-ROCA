@@ -301,7 +301,7 @@ h2 .texto-azul { color: var(--blue); }
 .contact { display: grid; grid-template-columns: 1fr .8fr; align-items: center; gap: 9%; padding-top: 93px; padding-bottom: 95px; }
 .contact h2 { margin: 15px 0; }
 .contact > div:first-child > p { max-width: 390px; }
-.contact-card { display: grid; gap: 14px; }
+.contact-card { display: grid; grid-auto-rows: 1fr; gap: 14px; }
 .contact-row { display: grid; grid-template-columns: 38px 1fr 94px; align-items: center; gap: 13px; padding: 18px 22px; }
 .contact-icon { display: grid; width: 36px; height: 36px; place-items: center; color: var(--blue); background: #eef0fb; border-radius: 50%; }
 .contact-row div { display: grid; gap: 5px; }
@@ -309,6 +309,7 @@ h2 .texto-azul { color: var(--blue); }
 .contact-row strong { font-size: 13px; line-height: 1.5; }
 /* Botones de ubicación e Instagram: mismos que los de teléfonos útiles. */
 .contacto-mapa { background: var(--navy); }
+.contacto-facebook { background: #1464d2; }
 
 /* Preguntas frecuentes: cada una se abre y se cierra al tocarla. */
 .preguntas { padding-top: 80px; padding-bottom: 90px; }

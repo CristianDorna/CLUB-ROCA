@@ -148,11 +148,16 @@ img { display: block; max-width: 100%; }
 .hoja [tabindex="-1"]:focus { outline: none; }
 .hojas-activas .hoja::after { position: absolute; z-index: 5; inset: 0; content: ""; border-radius: inherit; background: #0a1330; opacity: var(--hoja-sombra, 0); pointer-events: none; }
 
-/* Solapitas con el nombre de cada sección, siempre a la vista arriba, debajo de la bandera, como las de una carpeta. */
+/* Solapitas con el nombre de cada sección, siempre a la vista arriba, debajo de la bandera, como las de una carpeta.
+   Las solapas van por encima de la bandera, así no las tapa cuando flamea; su fondo (un degradé con los colores
+   del club) queda por debajo de la bandera. app.js pone --alto-solapas. */
+.con-solapas body::before { position: fixed; top: var(--alto-barra, 82px); right: 0; left: 0; z-index: 19; height: var(--alto-solapas, 48px); content: ""; background: linear-gradient(90deg, var(--navy), var(--blue) 15%, var(--white) 33% 67%, #e8545a 85%, var(--red)); box-shadow: 0 6px 16px rgba(14, 26, 65, .18); pointer-events: none; }
 .con-solapas { scroll-padding-top: var(--alto-encabezado, 120px); }
-.solapas { position: fixed; top: var(--alto-barra, 82px); right: 0; left: 0; z-index: 19; display: flex; align-items: flex-end; gap: 5px; min-height: 58px; padding: 18px 12px 0; overflow: auto hidden; scrollbar-width: none; background: var(--white); box-shadow: 0 6px 16px rgba(14, 26, 65, .12); }
+.solapas { position: fixed; top: var(--alto-barra, 82px); right: 0; left: 0; z-index: 21; display: flex; align-items: flex-end; gap: 5px; min-height: 48px; padding: 8px 12px 0; overflow: auto hidden; scrollbar-width: none; pointer-events: none; }
+/* Con el menú de páginas abierto, el encabezado pasa adelante para que la lista no quede debajo de las solapas. */
+.site-header:has(.page-menu-list:not([hidden])) { z-index: 22; }
 .solapas::-webkit-scrollbar { display: none; }
-.solapas a { position: relative; flex: 0 0 auto; padding: 9px 15px 10px; overflow: hidden; color: var(--white); background: var(--navy); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; border-radius: 10px 10px 0 0; transition: color .3s, background .3s, padding .3s; }
+.solapas a { position: relative; flex: 0 0 auto; padding: 9px 15px 10px; overflow: hidden; pointer-events: auto; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .8); color: var(--white); background: var(--navy); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; border-radius: 10px 10px 0 0; transition: color .3s, background .3s, padding .3s; }
 /* Centradas de izquierda a derecha; si la pantalla es angosta, se deslizan. */
 .solapas a:first-child { margin-left: auto; }
 .solapas a:last-child { margin-right: auto; }
@@ -441,7 +446,7 @@ h2 .texto-azul { color: var(--blue); }
   html { scroll-padding-top: 62px; }
   html.con-solapas { scroll-padding-top: var(--alto-encabezado, 108px); }
   /* En el celular entran todas sin deslizar: dos filas que ocupan todo el ancho (4 arriba y 3 abajo). */
-  .solapas { flex-wrap: wrap; gap: 4px; min-height: 0; padding: 12px 8px 0; overflow: visible; }
+  .solapas { flex-wrap: wrap; gap: 4px; min-height: 0; padding: 6px 8px 0; overflow: visible; }
   .solapas a { flex: 1 1 20%; min-width: max-content; margin: 0 !important; padding: 8px 5px 9px; font-size: 11.5px; text-align: center; }
   .solapas a:nth-child(n+5) { flex-basis: 26%; }
   .solapas a[aria-current] { padding-top: 8px; }

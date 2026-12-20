@@ -496,10 +496,10 @@
       if (i === actual) solapa.setAttribute("aria-current", "true"); else solapa.removeAttribute("aria-current");
     });
     const marcada = solapas[actual];
-    barra.scrollTo({ top: marcada.offsetTop - (barra.clientHeight - marcada.offsetHeight) / 2, behavior: "smooth" });
+    barra.scrollTo({ left: marcada.offsetLeft - (barra.clientWidth - marcada.offsetWidth) / 2, behavior: "smooth" });
   };
   const medir = () => {
-    alto = encabezado.offsetHeight; // las solapitas van al costado: no ocupan alto
+    alto = encabezado.offsetHeight + barra.offsetHeight; // las solapitas van arriba, debajo de la bandera
     espera = conEfecto ? Math.round(raiz.clientHeight * (celular.matches ? PAUSA_CELULAR : PAUSA)) : 0;
     raiz.style.setProperty("--alto-barra", `${encabezado.offsetHeight}px`);
     raiz.style.setProperty("--alto-encabezado", `${alto}px`);

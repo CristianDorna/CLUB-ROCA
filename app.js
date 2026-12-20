@@ -503,6 +503,7 @@
     espera = conEfecto ? Math.round(raiz.clientHeight * (celular.matches ? PAUSA_CELULAR : PAUSA)) : 0;
     raiz.style.setProperty("--alto-barra", `${encabezado.offsetHeight}px`);
     raiz.style.setProperty("--alto-encabezado", `${alto}px`);
+    raiz.style.setProperty("--alto-solapas", `${barra.offsetHeight}px`);
     raiz.style.setProperty("--hoja-espera", `${espera}px`);
     let inicio = contenedor.offsetTop;
     medidas = hojas.map((hoja, i) => {

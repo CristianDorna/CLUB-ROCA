@@ -440,9 +440,11 @@ h2 .texto-azul { color: var(--blue); }
 @media (max-width: 600px) {
   html { scroll-padding-top: 62px; }
   html.con-solapas { scroll-padding-top: var(--alto-encabezado, 108px); }
-  .solapas { gap: 4px; min-height: 50px; padding: 14px 8px 0; }
-  .solapas a { padding: 8px 11px 9px; font-size: 12px; }
-  .solapas a[aria-current] { padding-top: 12px; }
+  /* En el celular entran todas sin deslizar: dos filas que ocupan todo el ancho (4 arriba y 3 abajo). */
+  .solapas { flex-wrap: wrap; gap: 4px; min-height: 0; padding: 12px 8px 0; overflow: visible; }
+  .solapas a { flex: 1 1 20%; min-width: max-content; margin: 0 !important; padding: 8px 5px 9px; font-size: 11.5px; text-align: center; }
+  .solapas a:nth-child(n+5) { flex-basis: 26%; }
+  .solapas a[aria-current] { padding-top: 8px; }
   .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; flex-wrap: nowrap; }
   .page-menu { margin-left: 0; }
   .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }

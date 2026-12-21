@@ -451,11 +451,12 @@ h2 .texto-azul { color: var(--blue); }
   html.con-solapas { scroll-padding-top: var(--alto-encabezado, 108px); }
   /* En el celular entran todas sin deslizar: una fila de solapas iguales, con ícono y nombre corto, como la barra de una app. */
   .solapas { gap: 3px; min-height: 0; padding: 5px 6px 0; overflow: visible; }
-  .solapas a { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 3px; min-width: 0; margin: 0 !important; padding: 7px 1px 6px; font-size: 9px; font-weight: 700; letter-spacing: -.01em; text-align: center; border-radius: 9px 9px 0 0; }
+  .solapas a { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 3px; min-width: 0; margin: 0 !important; padding: 7px 1px 6px; font-size: 9px; font-weight: 700; line-height: 12px; letter-spacing: -.01em; text-align: center; border-radius: 9px 9px 0 0; }
   .solapas a[aria-current] { padding-top: 7px; }
   .solapa-icono { display: block; flex: 0 0 auto; }
   .solapa-corto { display: inline; }
   .solapa-largo { display: none; }
+  .solapas .solapa-ajustada { padding-right: 0; padding-left: 0; font-size: 8px; letter-spacing: -.03em; } /* «Actividades» es el nombre más largo: un poco más chico para que entre */
   .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; flex-wrap: nowrap; }
   .page-menu { margin-left: 0; }
   .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }
@@ -871,4 +872,5 @@ h2 .texto-azul { color: var(--blue); }
 /* Celulares muy angostos: las solapas con letra un poco más chica para que entren los nombres. */
 @media (max-width: 359px) {
   .solapas a { font-size: 8px; }
+  .solapas .solapa-ajustada { font-size: 7.2px; }
 }

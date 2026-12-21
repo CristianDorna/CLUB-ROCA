@@ -884,8 +884,9 @@ begin
   if crear_reserva.medio is null or crear_reserva.medio not in ('efectivo', 'transferencia') then
     raise exception 'Elegí el medio de pago: efectivo o transferencia';
   end if;
-  if crear_reserva.medio = 'transferencia' and coalesce(length(trim(crear_reserva.numero_comprobante)), 0) not between 1 and 40 then
-    raise exception 'Falta el número de comprobante de la transferencia';
+  -- El número de comprobante de la transferencia es opcional (turnos): si lo ponen, se guarda.
+  if length(trim(crear_reserva.numero_comprobante)) > 40 then
+    raise exception 'El número de comprobante es demasiado largo';
   end if;
   -- Se traba el horario: si dos personas lo piden a la vez, la segunda espera y lo encuentra ocupado.
   select * into t from public.turnos x where x.id = crear_reserva.turno for update;
@@ -901,7 +902,7 @@ begin
   insert into public.reservas (turno_id, cancha, fecha, desde, hasta, nombre, apellido, dni, telefono, tipo, precio, monto, medio, numero_comprobante)
   values (t.id, t.cancha, t.fecha, t.desde, t.hasta, initcap(trim(crear_reserva.nombre)), initcap(trim(crear_reserva.apellido)), doc, tel,
           crear_reserva.tipo, c.precio, case when crear_reserva.tipo = 'sena' then c.sena else c.precio end,
-          crear_reserva.medio, case when crear_reserva.medio = 'transferencia' then trim(crear_reserva.numero_comprobante) end)
+          crear_reserva.medio, case when crear_reserva.medio = 'transferencia' then nullif(trim(crear_reserva.numero_comprobante), '') end)
   returning * into r;
   return r;
 end
@@ -909,14 +910,24 @@ $$;
 revoke execute on function public.crear_reserva(bigint, text, text, text, text, text, text, text) from public, anon, authenticated;
 
 -- Público, paso 1: aparta el horario. "monto_visto" es lo que la persona vio en pantalla.
+-- "fijo": pide la cancha fija todas las semanas (paga la seña, que queda en depósito).
+drop function if exists public.reservar_turno(bigint, text, text, text, text, text, text, integer);
 create or replace function public.reservar_turno(turno bigint, nombre text, apellido text, dni text, telefono text, tipo text,
-                                                 numero_comprobante text, monto_visto integer)
+                                                 numero_comprobante text, monto_visto integer, fijo boolean default false)
 returns table (id uuid, numero bigint) language plpgsql security definer set search_path = '' as $$
 declare
   r public.reservas;
 begin
   if not exists (select 1 from public.turnos_disponibles() d where d.id = reservar_turno.turno) then
     raise exception 'Ese horario ya no está disponible';
+  end if;
+  -- Desde la página se reserva con 24 horas de anticipación; para antes, por WhatsApp.
+  if exists (select 1 from public.turnos x where x.id = reservar_turno.turno
+              and x.fecha + x.desde < (now() at time zone 'America/Argentina/Buenos_Aires') + interval '24 hours') then
+    raise exception 'Los turnos se reservan con 24 horas de anticipación. Para reservar antes, escribinos por WhatsApp al 11 7633-4362';
+  end if;
+  if coalesce(reservar_turno.fijo, false) and reservar_turno.tipo is distinct from 'sena' then
+    raise exception 'Para la cancha fija se paga la seña';
   end if;
   r := public.crear_reserva(reservar_turno.turno, reservar_turno.nombre, reservar_turno.apellido, reservar_turno.dni,
                             reservar_turno.telefono, reservar_turno.tipo, 'transferencia', reservar_turno.numero_comprobante);
@@ -928,11 +939,14 @@ begin
        where x.estado in ('iniciada', 'en_revision') and (x.dni = r.dni or x.telefono = r.telefono)) > 3 then
     raise exception 'Ya tenés 3 reservas esperando confirmación. Esperá la respuesta del club';
   end if;
+  if coalesce(reservar_turno.fijo, false) then
+    update public.reservas x set pide_fijo = true where x.id = r.id;
+  end if;
   return query select r.id, r.numero;
 end
 $$;
-revoke execute on function public.reservar_turno(bigint, text, text, text, text, text, text, integer) from public;
-grant execute on function public.reservar_turno(bigint, text, text, text, text, text, text, integer) to anon, authenticated;
+revoke execute on function public.reservar_turno(bigint, text, text, text, text, text, text, integer, boolean) from public;
+grant execute on function public.reservar_turno(bigint, text, text, text, text, text, text, integer, boolean) to anon, authenticated;
 
 -- Público, paso 2: sube el comprobante a la carpeta de su reserva (un solo archivo, dentro de los 15 minutos).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -1067,6 +1081,11 @@ begin
   perform pg_advisory_xact_lock(hashtext('agregar_turnos'));   -- de a uno, para que no se pisen
   for dia in select d::date from generate_series(fecha_desde, fecha_hasta, interval '1 day') d
               where extract(isodow from d)::integer = any (dias) loop
+    -- Si en ese horario ya hay una cancha fija reservada, ese turno pasa a ser parte del día cargado
+    -- (deja de estar oculto en la página y no se borra al dar de baja la cancha fija).
+    update public.turnos t set de_fijo = false
+     where t.cancha = agregar_turnos.cancha and t.fecha = dia and t.de_fijo
+       and extract(epoch from t.desde) / 60 < fin and extract(epoch from t.hasta) / 60 > ini;
     m := ini;
     while m + minutos <= fin loop
       if not exists (select 1 from public.turnos t where t.cancha = agregar_turnos.cancha and t.fecha = dia
@@ -1117,13 +1136,17 @@ declare
   r public.reservas;
 begin
   perform public.exigir_directivo();
-  if coalesce(length(trim(confirmar_reserva.numero_comprobante)), 0) not between 1 and 40 then
-    raise exception 'Falta el número de comprobante de la transferencia';
-  end if;
-  update public.reservas x set estado = 'confirmada', numero_comprobante = trim(confirmar_reserva.numero_comprobante)
+  update public.reservas x set estado = 'confirmada',
+         numero_comprobante = coalesce(left(nullif(trim(confirmar_reserva.numero_comprobante), ''), 40), x.numero_comprobante)
    where x.id = reserva and x.estado = 'en_revision' returning * into r;
   if r.id is null then
     raise exception 'Esa reserva ya fue revisada';
+  end if;
+  if r.pide_fijo then
+    -- Cancha fija: la seña no se descuenta de esta semana, queda en depósito (ver turnos fijos, más abajo).
+    perform public.crear_fijo_desde_reserva(r.id);
+    perform public.anotar_turno('Confirmó una cancha fija', r, format('seña $%s', r.monto));
+    return;
   end if;
   perform public.cobrar_reserva(r.id, r.monto, r.medio, r.numero_comprobante,
                                 (r.creado_at at time zone 'America/Argentina/Buenos_Aires')::date, case r.tipo when 'sena' then 'seña' else 'total' end);
@@ -1178,14 +1201,11 @@ begin
   if cobrar_saldo.medio is null or cobrar_saldo.medio not in ('efectivo', 'transferencia') then
     raise exception 'Elegí el medio de pago: efectivo o transferencia';
   end if;
-  if cobrar_saldo.medio = 'transferencia' and coalesce(length(trim(cobrar_saldo.numero_comprobante)), 0) not between 1 and 40 then
-    raise exception 'Falta el número de comprobante de la transferencia';
-  end if;
   select * into r from public.reservas x where x.id = reserva and x.estado = 'confirmada' for update;
   if r.id is null or r.pagado >= r.precio then
     raise exception 'Esa reserva no tiene saldo para cobrar';
   end if;
-  perform public.cobrar_reserva(r.id, r.precio - r.pagado, cobrar_saldo.medio, trim(cobrar_saldo.numero_comprobante),
+  perform public.cobrar_reserva(r.id, r.precio - r.pagado, cobrar_saldo.medio, left(nullif(trim(cobrar_saldo.numero_comprobante), ''), 40),
                                 (now() at time zone 'America/Argentina/Buenos_Aires')::date, 'saldo');
   perform public.anotar_turno('Cobró el saldo de una reserva', r, format('$%s en %s', r.precio - r.pagado, cobrar_saldo.medio));
 end
@@ -1220,6 +1240,279 @@ end
 $$;
 revoke execute on function public.cancelar_reserva(uuid, boolean) from public, anon;
 grant execute on function public.cancelar_reserva(uuid, boolean) to authenticated;
+
+-- ----- Turnos fijos -----
+-- Cancha fija: el mismo día y horario todas las semanas, hasta que la den de baja. La pide la persona desde
+-- turnos.html (marca "cancha fija" y paga la seña) o la anota un directivo. La seña se cobra una sola vez y queda
+-- en depósito mientras dure. Cada semana, se cobra el total de la cancha desde la agenda
+-- ("Cobrar el total"): la seña no se descuenta, pasa a la semana siguiente. Las semanas se reservan solas unas 12 semanas hacia adelante y se renuevan al abrir el panel.
+-- Al darla de baja se elige si la seña se devuelve (el libro contable anota la anulación) o queda para el club.
+-- Si para una semana hubo que crear el horario, queda marcado (de_fijo): al terminar se quita.
+create table if not exists public.turnos_fijos (
+  id uuid primary key default gen_random_uuid(),
+  cancha text not null references public.canchas,
+  nombre text not null,
+  apellido text not null,
+  dni text,
+  telefono text not null,
+  sena integer not null,
+  sena_medio text not null check (sena_medio in ('efectivo', 'transferencia')),
+  activo boolean not null default true,
+  sena_devuelta boolean not null default false,
+  creado_at timestamptz not null default now()
+);
+alter table public.turnos_fijos add column if not exists dia_semana integer;   -- 1 = lunes … 7 = domingo
+alter table public.turnos_fijos add column if not exists desde time;
+alter table public.turnos_fijos add column if not exists hasta time;
+alter table public.turnos_fijos add column if not exists hasta_fecha date;     -- última semana ya reservada
+alter table public.turnos_fijos enable row level security;
+revoke all on public.turnos_fijos from anon, authenticated;
+grant select on public.turnos_fijos to authenticated;
+drop policy if exists "directivos ven turnos fijos" on public.turnos_fijos;
+create policy "directivos ven turnos fijos" on public.turnos_fijos for select to authenticated using ((select public.es_directivo()));
+alter table public.reservas add column if not exists fijo uuid;
+alter table public.reservas add column if not exists pide_fijo boolean not null default false;
+create index if not exists reservas_por_fijo on public.reservas (fijo) where fijo is not null;
+alter table public.turnos add column if not exists de_fijo boolean not null default false;
+
+-- Reserva las semanas que faltan de una cancha fija, hasta 12 semanas desde hoy (uso interno).
+create or replace function public.extender_fijo(fijo uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  f public.turnos_fijos;
+  c public.canchas;
+  t public.turnos;
+  dia date;
+  limite date;
+  hechos integer := 0;
+  ocupados text[] := '{}';
+begin
+  select * into f from public.turnos_fijos x where x.id = extender_fijo.fijo for update;
+  if f.id is null or not f.activo or f.dia_semana is null or f.hasta_fecha is null then
+    return jsonb_build_object('reservados', 0, 'ocupados', '[]'::jsonb);
+  end if;
+  select * into c from public.canchas x where x.id = f.cancha;
+  perform pg_advisory_xact_lock(hashtext('agregar_turnos'));   -- de a uno, para que no se pise con otras cargas
+  dia := f.hasta_fecha + 7;
+  while dia < hoy loop dia := dia + 7; end loop;
+  limite := greatest(hoy + 84, dia);
+  while dia <= limite loop
+    select * into t from public.turnos x where x.cancha = f.cancha and x.fecha = dia and x.desde = f.desde and x.hasta = f.hasta for update;
+    if t.id is null and exists (select 1 from public.turnos x where x.cancha = f.cancha and x.fecha = dia and x.desde < f.hasta and x.hasta > f.desde) then
+      ocupados := ocupados || to_char(dia, 'DD/MM');   -- hay otro horario que se pisa con este
+    else
+      if t.id is null then
+        insert into public.turnos (cancha, fecha, desde, hasta, de_fijo) values (f.cancha, dia, f.desde, f.hasta, true) returning * into t;
+      end if;
+      delete from public.reservas x
+       where x.turno_id = t.id and x.estado = 'iniciada' and x.creado_at <= now() - interval '15 minutes';
+      if exists (select 1 from public.reservas x where x.turno_id = t.id and x.estado in ('iniciada', 'en_revision', 'confirmada')) then
+        ocupados := ocupados || to_char(dia, 'DD/MM');
+      else
+        -- Cada semana se cobra el total de la cancha (la seña queda aparte, en depósito).
+        insert into public.reservas (turno_id, cancha, fecha, desde, hasta, nombre, apellido, dni, telefono, tipo, precio, monto, medio, estado, fijo)
+        values (t.id, f.cancha, dia, f.desde, f.hasta, f.nombre, f.apellido, f.dni, f.telefono, 'total', c.precio, 0, 'efectivo', 'confirmada', f.id);
+        hechos := hechos + 1;
+      end if;
+    end if;
+    update public.turnos_fijos x set hasta_fecha = dia where x.id = f.id;
+    dia := dia + 7;
+  end loop;
+  return jsonb_build_object('reservados', hechos, 'ocupados', to_jsonb(ocupados));
+end
+$$;
+revoke execute on function public.extender_fijo(uuid) from public, anon, authenticated;
+
+-- Renueva todas las canchas fijas (la llama el panel de directivos al abrir la pestaña Turnos).
+create or replace function public.extender_turnos_fijos()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  f record;
+  total integer := 0;
+begin
+  perform public.exigir_directivo();
+  for f in select x.id from public.turnos_fijos x where x.activo loop
+    total := total + (public.extender_fijo(f.id) ->> 'reservados')::integer;
+  end loop;
+  return total;
+end
+$$;
+revoke execute on function public.extender_turnos_fijos() from public, anon;
+grant execute on function public.extender_turnos_fijos() to authenticated;
+
+-- Anota la seña en el libro contable (una sola vez; reserva_id = la cancha fija). Uso interno.
+create or replace function public.asentar_sena_fijo(fijo uuid, numero_comprobante text, dia date)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  f public.turnos_fijos;
+begin
+  select * into f from public.turnos_fijos x where x.id = asentar_sena_fijo.fijo;
+  insert into public.libro_contable (tipo, reserva_id, apellido, nombre, dni, concepto, periodo, pagador, medio,
+                                     numero_comprobante, fecha_pago, monto, registro)
+  values ('ingreso', f.id, f.apellido, f.nombre, f.dni,
+          'Seña cancha fija ' || (select c.nombre from public.canchas c where c.id = f.cancha) || ' · ' ||
+            (array['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'])[f.dia_semana] || ' ' || to_char(f.desde, 'HH24:MI'),
+          to_char(asentar_sena_fijo.dia, 'YYYY-MM'), f.nombre || ' ' || f.apellido, f.sena_medio,
+          case when f.sena_medio = 'transferencia' then asentar_sena_fijo.numero_comprobante end,
+          asentar_sena_fijo.dia, f.sena, public.exigir_directivo());
+end
+$$;
+revoke execute on function public.asentar_sena_fijo(uuid, text, date) from public, anon, authenticated;
+
+-- Cancha fija anotada por un directivo (en el club o por teléfono): se cobra la seña ahí.
+drop function if exists public.anotar_turno_fijo(text, integer, time, time, date, date, text, text, text, text);
+drop function if exists public.anotar_turno_fijo(text, integer, time, time, date, date, text, text, text, text, text);
+create or replace function public.anotar_turno_fijo(cancha text, dia_semana integer, hora_desde time, hora_hasta time,
+                                                    fecha_desde date, nombre text, apellido text, dni text, telefono text, sena_medio text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  c public.canchas;
+  grupo uuid := gen_random_uuid();
+  primera date;
+  hd time := anotar_turno_fijo.hora_desde;
+  hh time := case when anotar_turno_fijo.hora_hasta = time '00:00' then time '24:00' else anotar_turno_fijo.hora_hasta end;
+  doc text := nullif(regexp_replace(trim(coalesce(anotar_turno_fijo.dni, '')), '[\s.-]', '', 'g'), '');
+  tel text := regexp_replace(regexp_replace(coalesce(anotar_turno_fijo.telefono, ''), '\D', '', 'g'), '^(549|54|0)', '');
+  res jsonb;
+  r public.reservas;
+begin
+  perform public.exigir_directivo();
+  select * into c from public.canchas x where x.id = anotar_turno_fijo.cancha;
+  if c.id is null then
+    raise exception 'Elegí la cancha';
+  end if;
+  if anotar_turno_fijo.dia_semana is null or anotar_turno_fijo.dia_semana not between 1 and 7 then
+    raise exception 'Elegí el día de la semana';
+  end if;
+  if hd is null or hh is null or hh <= hd then
+    raise exception 'Revisá las horas: la de fin tiene que ser después de la de inicio';
+  end if;
+  if anotar_turno_fijo.fecha_desde is null or anotar_turno_fijo.fecha_desde < hoy or anotar_turno_fijo.fecha_desde > hoy + 186 then
+    raise exception 'Revisá la fecha: desde hoy en adelante';
+  end if;
+  if coalesce(length(trim(anotar_turno_fijo.nombre)), 0) not between 1 and 60
+     or coalesce(length(trim(anotar_turno_fijo.apellido)), 0) not between 1 and 60 then
+    raise exception 'Completá nombre y apellido';
+  end if;
+  if doc !~ '^\d{7,8}$' then
+    raise exception 'El DNI es opcional, pero si lo ponés tiene que tener 7 u 8 números';
+  end if;
+  if tel !~ '^\d{10}$' then
+    raise exception 'El teléfono va con característica, sin 0 y sin 15. Por ejemplo: 11 1234-5678';
+  end if;
+  if anotar_turno_fijo.sena_medio is null or anotar_turno_fijo.sena_medio not in ('efectivo', 'transferencia') then
+    raise exception 'Elegí cómo pagó la seña: efectivo o transferencia';
+  end if;
+  primera := anotar_turno_fijo.fecha_desde + ((anotar_turno_fijo.dia_semana - extract(isodow from anotar_turno_fijo.fecha_desde)::integer + 7) % 7);
+  insert into public.turnos_fijos (id, cancha, nombre, apellido, dni, telefono, sena, sena_medio, dia_semana, desde, hasta, hasta_fecha)
+  values (grupo, c.id, initcap(trim(anotar_turno_fijo.nombre)), initcap(trim(anotar_turno_fijo.apellido)), doc, tel,
+          c.sena, anotar_turno_fijo.sena_medio, anotar_turno_fijo.dia_semana, hd, hh, primera - 7);
+  res := public.extender_fijo(grupo);
+  if (res ->> 'reservados')::integer = 0 then
+    raise exception 'Ese horario ya está ocupado todas esas semanas: no se anotó nada';
+  end if;
+  perform public.asentar_sena_fijo(grupo, null, hoy);
+  select * into r from public.reservas x where x.fijo = grupo order by x.fecha limit 1;
+  perform public.anotar_turno('Anotó una cancha fija', r, format('seña $%s en %s', c.sena, anotar_turno_fijo.sena_medio));
+  return res || jsonb_build_object('sena', c.sena);
+end
+$$;
+revoke execute on function public.anotar_turno_fijo(text, integer, time, time, date, text, text, text, text, text) from public, anon;
+grant execute on function public.anotar_turno_fijo(text, integer, time, time, date, text, text, text, text, text) to authenticated;
+
+-- Cancha fija pedida desde la página: al confirmar la reserva, la seña que pagó queda en depósito,
+-- esa semana pasa a ser la primera de la cancha fija y se reservan las siguientes (uso interno).
+create or replace function public.crear_fijo_desde_reserva(reserva uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reservas;
+  grupo uuid := gen_random_uuid();
+begin
+  select * into r from public.reservas x where x.id = crear_fijo_desde_reserva.reserva;
+  insert into public.turnos_fijos (id, cancha, nombre, apellido, dni, telefono, sena, sena_medio, dia_semana, desde, hasta, hasta_fecha)
+  values (grupo, r.cancha, r.nombre, r.apellido, r.dni, r.telefono, r.monto, r.medio, extract(isodow from r.fecha)::integer, r.desde, r.hasta, r.fecha);
+  update public.reservas x set fijo = grupo where x.id = r.id;   -- esa semana también se cobra entera
+  perform public.asentar_sena_fijo(grupo, r.numero_comprobante, (r.creado_at at time zone 'America/Argentina/Buenos_Aires')::date);
+  return public.extender_fijo(grupo);
+end
+$$;
+revoke execute on function public.crear_fijo_desde_reserva(uuid) from public, anon, authenticated;
+
+-- Da de baja una cancha fija: cancela las semanas que faltan (de hoy en adelante) que todavía no se pagaron
+-- y resuelve la seña: se devuelve (el libro anota la anulación) o queda para el club.
+-- Las semanas ya pagadas se dejan: se cancelan una por una desde la agenda, eligiendo si se devuelve el dinero.
+drop function if exists public.terminar_turno_fijo(uuid);
+create or replace function public.terminar_turno_fijo(fijo uuid, devolver_sena boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  quien text := public.exigir_directivo();
+  f public.turnos_fijos;
+  r public.reservas;
+  cuantos integer;
+  pagadas integer;
+  turnos_libres bigint[];
+begin
+  if terminar_turno_fijo.devolver_sena is null then
+    raise exception 'Elegí si se devuelve la seña';
+  end if;
+  select * into f from public.turnos_fijos x where x.id = terminar_turno_fijo.fijo for update;
+  select * into r from public.reservas x where x.fijo = terminar_turno_fijo.fijo order by x.fecha limit 1;
+  if f.id is null and r.id is null then
+    raise exception 'Esa cancha fija no existe';
+  end if;
+  update public.turnos_fijos x set activo = false where x.id = terminar_turno_fijo.fijo;   -- que no se renueve más
+  with canceladas as (
+    update public.reservas x set estado = 'cancelada'
+     where x.fijo = terminar_turno_fijo.fijo and x.estado = 'confirmada' and x.fecha >= hoy and x.pagado = 0
+    returning x.turno_id
+  )
+  select count(*), coalesce(array_agg(turno_id), '{}') into cuantos, turnos_libres from canceladas;
+  -- Los horarios que se crearon solo para la cancha fija se quitan (ya quedaron libres).
+  delete from public.turnos t where t.id = any (turnos_libres) and t.de_fijo
+     and not exists (select 1 from public.reservas y where y.turno_id = t.id and y.estado in ('iniciada', 'en_revision', 'confirmada'));
+  select count(*) into pagadas from public.reservas x
+   where x.fijo = terminar_turno_fijo.fijo and x.estado = 'confirmada' and x.fecha >= hoy;
+  if f.id is not null and f.activo then
+    update public.turnos_fijos x set sena_devuelta = terminar_turno_fijo.devolver_sena where x.id = f.id;
+    if terminar_turno_fijo.devolver_sena then
+      insert into public.libro_contable (tipo, reserva_id, apellido, nombre, dni, concepto, periodo, pagador, medio,
+                                         numero_comprobante, fecha_pago, monto, registro)
+      select 'anulacion', l.reserva_id, l.apellido, l.nombre, l.dni, l.concepto, l.periodo, l.pagador, l.medio,
+             l.numero_comprobante, l.fecha_pago, -l.monto, quien
+        from public.libro_contable l where l.reserva_id = f.id and l.tipo = 'ingreso' order by l.id;
+    end if;
+  end if;
+  perform public.anotar_turno('Dio de baja una cancha fija', r, concat_ws(' · ',
+    format('%s semanas canceladas', cuantos),
+    case when f.id is not null and f.activo then
+      case when terminar_turno_fijo.devolver_sena then format('se devolvió la seña ($%s)', f.sena) else format('el club se queda con la seña ($%s)', f.sena) end
+    end));
+  return jsonb_build_object('canceladas', cuantos, 'pagadas', pagadas);
+end
+$$;
+revoke execute on function public.terminar_turno_fijo(uuid, boolean) from public, anon;
+grant execute on function public.terminar_turno_fijo(uuid, boolean) to authenticated;
+
+-- La página solo muestra los días (por cancha) que cargó un directivo con «Agregar turnos». Las semanas de
+-- una cancha fija se reservan igual, pero si ese día todavía no se cargó, no aparecen: se ven cuando se carga.
+create or replace function public.turnos_disponibles()
+returns table (id bigint, cancha text, fecha date, desde time, hasta time, libre boolean)
+language sql stable security definer set search_path = '' as $$
+  select t.id, t.cancha, t.fecha, t.desde, t.hasta,
+         not exists (select 1 from public.reservas r where r.turno_id = t.id
+                        and (r.estado in ('en_revision', 'confirmada')
+                             or (r.estado = 'iniciada' and r.creado_at > now() - interval '15 minutes')))
+    from public.turnos t
+   where t.fecha + t.desde > now() at time zone 'America/Argentina/Buenos_Aires'
+     and t.fecha <= (now() at time zone 'America/Argentina/Buenos_Aires')::date + 30
+     and exists (select 1 from public.turnos c where c.cancha = t.cancha and c.fecha = t.fecha and not c.de_fijo)
+   order by t.fecha, t.desde, t.cancha
+$$;
+revoke execute on function public.turnos_disponibles() from public;
+grant execute on function public.turnos_disponibles() to anon, authenticated;
 
 -- ---------- Permisos para la página ----------
 -- Explícitos, así funciona aunque el proyecto no exponga las tablas nuevas

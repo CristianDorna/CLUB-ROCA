@@ -16,13 +16,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=133">
-  <script src="app.js?v=133" defer></script>
+  <link rel="stylesheet" href="styles.css?v=150">
+  <script src="app.js?v=150" defer></script>
   <!-- Versión fija y con su huella (integrity): si alguien altera el archivo, el navegador no lo ejecuta.
        Para actualizarla hay que cambiar la versión y la huella juntas. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" defer></script>
-  <script src="socios-config.js?v=133" defer></script>
-  <script src="turnos.js?v=133" defer></script>
+  <script src="socios-config.js?v=150" defer></script>
+  <script src="turnos.js?v=150" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -73,6 +73,7 @@
         <div class="turnos-dias" data-dias></div>
         <p class="socios-ayuda" data-sin-turnos hidden>No hay turnos cargados para esta cancha en los próximos 30 días. Consultanos por Instagram a @club_roca.</p>
         <h3 class="socios-subtitulo">Horario</h3>
+        <p class="socios-ayuda turnos-24">Se reserva con <strong>24 horas de anticipación</strong>. Para un turno antes de eso, escribinos por WhatsApp al 11 7633-4362.</p>
         <div class="turnos-horas" data-horas></div>
       </section>
 
@@ -84,6 +85,10 @@
           <legend>¿Qué pagás ahora?</legend>
           <label><input type="radio" name="tipo" value="sena" checked> <span><strong>Seña</strong><small data-monto-sena></small></span></label>
           <label><input type="radio" name="tipo" value="total"> <span><strong>Pago completo</strong><small data-monto-total></small></span></label>
+        </fieldset>
+        <fieldset class="socios-tipo turnos-fijo">
+          <legend>¿Querés la cancha todas las semanas?</legend>
+          <label><input type="checkbox" name="fijo"> <span><strong>Quiero esta cancha fija</strong><small data-fijo-texto></small></span></label>
         </fieldset>
         <div class="socios-transferencia">
           <div><small>ALIAS</small><strong data-alias></strong><button class="socios-link" type="button" data-copiar="alias">Copiar</button></div>
@@ -98,7 +103,6 @@
           <label>Apellido<input name="apellido" autocomplete="family-name" maxlength="60" required></label>
           <label>DNI (opcional)<input name="dni" inputmode="numeric" maxlength="12" placeholder="Sin puntos"></label>
           <label>Teléfono con WhatsApp<input name="telefono" type="tel" autocomplete="tel-national" maxlength="20" placeholder="11 1234-5678" required></label>
-          <label>N.º de comprobante<input name="numero_comprobante" maxlength="40" autocomplete="off" placeholder="Figura en el comprobante" required></label>
         </div>
         <div>
           <label class="socios-archivo">Subir comprobante<input name="comprobante" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
@@ -112,6 +116,11 @@
       <section class="socios-box" data-turnos-listo tabindex="-1" hidden>
         <h2>¡Recibimos tu pedido!</h2>
         <p data-listo-texto></p>
+        <p class="turnos-avisar-ayuda"><strong>Último paso:</strong> avisale al club que hiciste la reserva. El mensaje ya está escrito, solo tenés que enviarlo.</p>
+        <a class="turnos-avisar" href="https://wa.me/5491176334362" target="_blank" rel="noreferrer" data-avisar>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+          Avisar al club por WhatsApp
+        </a>
         <p>El horario quedó apartado a tu nombre. El club revisa el comprobante y te confirma por WhatsApp.</p>
         <p class="socios-aviso">Llegá <strong>10 minutos antes</strong> del horario de tu turno.</p>
         <button class="socios-submit" type="button" data-otra>Reservar otro turno</button>

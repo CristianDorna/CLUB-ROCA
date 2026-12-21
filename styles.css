@@ -744,8 +744,15 @@ h2 .texto-azul { color: var(--blue); }
 .turnos-avisar { display: inline-flex; align-items: center; justify-self: start; gap: 10px; padding: 14px 22px; border-radius: 99px; color: var(--white); background: #1f9d55; font: 700 15px var(--font-body); text-decoration: none; margin-bottom: 8px; box-shadow: 0 4px 12px rgba(31, 157, 85, .3); }
 .turnos-avisar:hover { background: #157a41; }
 .turnos-avisar svg { width: 22px; height: 22px; }
-.turnos-hora:disabled { color: #6b7080; background: #f0f0ee; border-style: dashed; cursor: not-allowed; }
-.turnos-hora:disabled strong { text-decoration: line-through; }
+/* Horarios: disponible en azul, reservado en rojo (el elegido, azul lleno). */
+.turnos-hora:not(.turnos-hora-whatsapp):not(:disabled):not([aria-pressed="true"]) { color: var(--blue); background: #eef1fd; border: 2px solid var(--blue); }
+.turnos-hora:not(.turnos-hora-whatsapp):not(:disabled):not([aria-pressed="true"]) strong { color: var(--navy); }
+.turnos-hora:not(.turnos-hora-whatsapp):not(:disabled):not([aria-pressed="true"]) small { font-weight: 700; }
+.turnos-hora:not(:disabled):not([aria-pressed="true"]):hover { background: #dfe5fb; }
+.turnos-hora[aria-pressed="true"] { border-width: 2px; }
+.turnos-hora:disabled { color: var(--red); background: #fdeeee; border: 2px solid var(--red); cursor: not-allowed; }
+.turnos-hora:disabled strong { color: #a3201c; text-decoration: line-through; }
+.turnos-hora:disabled small { font-weight: 700; }
 .turnos-resumen { margin: 0; padding: 12px 14px; color: var(--navy); background: #eef0fb; border-radius: 6px; font-weight: 600; }
 .turnos-dia-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .turnos-dia-titulo strong { color: var(--navy); font: 600 16px var(--font-display); }

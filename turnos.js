@@ -89,7 +89,7 @@
       boton.type = "button";
       boton.disabled = !t.libre;
       boton.setAttribute("aria-pressed", String(t.id === turno?.id));
-      boton.append(el("strong", "", `${hora(t.desde)} a ${hora(t.hasta)}`), el("small", "", t.libre ? "Libre" : "Ocupado"));
+      boton.append(el("strong", "", `${hora(t.desde)} a ${hora(t.hasta)}`), el("small", "", t.libre ? "Disponible" : "Reservado"));
       boton.addEventListener("click", () => {
         turno = t;
         pintar(false);

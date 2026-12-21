@@ -166,6 +166,8 @@ img { display: block; max-width: 100%; }
 .solapas a:hover { background: var(--blue); }
 .solapas a[aria-current] { padding-top: 14px; color: var(--white); background: var(--red); }
 .solapas a:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; }
+/* El ícono y el nombre corto son para el celular. */
+.solapa-icono, .solapa-corto { display: none; }
 /* Línea roja que se llena mientras la próxima hoja está por aparecer. */
 .solapas a::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; content: ""; background: var(--red); transform: scaleX(var(--carga, 0)); transform-origin: left; }
 
@@ -447,11 +449,13 @@ h2 .texto-azul { color: var(--blue); }
 @media (max-width: 600px) {
   html { scroll-padding-top: 62px; }
   html.con-solapas { scroll-padding-top: var(--alto-encabezado, 108px); }
-  /* En el celular entran todas sin deslizar: dos filas que ocupan todo el ancho (4 arriba y 3 abajo). */
-  .solapas { flex-wrap: wrap; gap: 4px; min-height: 0; padding: 6px 8px 0; overflow: visible; }
-  .solapas a { flex: 1 1 20%; min-width: max-content; margin: 0 !important; padding: 8px 5px 9px; font-size: 11.5px; text-align: center; }
-  .solapas a:nth-child(n+5) { flex-basis: 26%; }
-  .solapas a[aria-current] { padding-top: 8px; }
+  /* En el celular entran todas sin deslizar: una fila de solapas iguales, con ícono y nombre corto, como la barra de una app. */
+  .solapas { gap: 3px; min-height: 0; padding: 5px 6px 0; overflow: visible; }
+  .solapas a { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 3px; min-width: 0; margin: 0 !important; padding: 7px 1px 6px; font-size: 9px; font-weight: 700; letter-spacing: -.01em; text-align: center; border-radius: 9px 9px 0 0; }
+  .solapas a[aria-current] { padding-top: 7px; }
+  .solapa-icono { display: block; flex: 0 0 auto; }
+  .solapa-corto { display: inline; }
+  .solapa-largo { display: none; }
   .site-header { min-height: 72px; gap: 9px; padding: 10px 5%; flex-wrap: nowrap; }
   .page-menu { margin-left: 0; }
   .page-menu-toggle { gap: 8px; padding: 10px 11px; font-size: 11px; }
@@ -862,4 +866,9 @@ h2 .texto-azul { color: var(--blue); }
   .carnets-imprimir .carnets-acciones, .carnets-imprimir figcaption { display: none; }
   .carnets-imprimir .carnet { width: 85.6mm; border-radius: 3mm; box-shadow: none; }
   .carnet-cuota { display: none; }
+}
+
+/* Celulares muy angostos: las solapas con letra un poco más chica para que entren los nombres. */
+@media (max-width: 359px) {
+  .solapas a { font-size: 8px; }
 }

@@ -1,6 +1,6 @@
 // Al subir este número, poner el mismo en el "?v=" de styles.css y de los .js en todas las páginas:
 // así el navegador y Cloudflare piden los archivos nuevos en vez de usar copias guardadas.
-const CACHE_NAME = "club-roca-v133-publica";
+const CACHE_NAME = "club-roca-v168-publica";
 const APP_FILES = [
   "./",
   "./index.html",

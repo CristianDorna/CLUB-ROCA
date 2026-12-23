@@ -588,6 +588,11 @@
   let ancho = 0, alto = 0, largoOnda = 0, pedido = 0, anterior = 0;
 
   // Altura de la ola (-1 a 1) en un punto de la tela; avanza desde el mástil hacia la punta.
+  // Otras partes de la página pueden pintarse sobre la tela y flamear con ella (por ejemplo, el año nuevo):
+  // cada cuadro se les pide su dibujo, como una tira más del nombre.
+  const encima = [];
+  // Con la bandera quieta (menos movimiento) se vuelve a pintar cuando ellos cambian.
+  window.ClubRocaBandera = { pintarEncima: funcion => encima.push(funcion), redibujar: () => { if (ancho && quieta.matches) dibujar(1.2); }, recopiar: () => copiarDeNuevo() };
   const ola = (u, t) => (Math.sin(u / largoOnda * 6.283 - t * 2.6) + .45 * Math.sin(u / largoOnda * 10.7 - t * 3.7 + 1.3)) / 1.45;
   const fuerza = x => .2 + .8 * Math.min(1, x / (ancho * .55)); // poca junto al mástil, toda en la punta
 
@@ -647,7 +652,7 @@
   const pasarNombre = borde => {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    tiras.forEach(({ tira, x, y, medio }) => {
+    [...tiras, ...encima.map(funcion => funcion(escala)).filter(Boolean)].forEach(({ tira, x, y, medio }) => {
       const izquierda = Math.round(x * escala);
       for (let i = 0; i < tira.width; i += 2) {
         const corrido = borde(medio / alto, (izquierda + i) / escala) - medio; // cuánto sube o baja la tela ahí
@@ -736,4 +741,296 @@
   };
   document.fonts?.ready.then(copiarDeNuevo);
   escudo?.addEventListener("load", copiarDeNuevo);
+})();
+
+// Bienvenida al 2027: un «2026» rojo cuyo 6 se va agrietando hasta Año Nuevo, con cuenta regresiva.
+// En pantallas anchas va pintado en la bandera y flamea con ella; en las angostas, arriba del video de inicio.
+// A las 00:00 del 1/1/2027 (hora de Argentina) el 6 se rompe y sale el 7. Después queda el 2027 una semana (hasta el 8/1), con papel picado para cada uno que entra, y se va solo.
+// Para probarlo: index.html?prueba2027=15 hace como si faltaran 15 segundos (con un número negativo, como si ya hubiera pasado).
+(() => {
+  const header = document.querySelector(".site-header");
+  const hero = document.querySelector(".hero");
+  if (!header || !hero || !document.querySelector(".solapas")) return;
+  const AÑO_NUEVO = Date.UTC(2027, 0, 1, 3);         // 00:00 en Argentina
+  const DESDE = Date.UTC(2026, 11, 20, 3);           // empieza a verse y a agrietarse
+  const HASTA = Date.UTC(2027, 0, 8, 3);             // 7 días con el 2027 y después ya no aparece
+  const prueba = Number(new URLSearchParams(location.search).get("prueba2027"));
+  const corrimiento = Number.isFinite(prueba) && prueba !== 0 ? AÑO_NUEVO - prueba * 1000 - Date.now() : 0;
+  const ahora = () => Date.now() + corrimiento;
+  if (ahora() < DESDE || ahora() >= HASTA) return;
+  const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Durante las fiestas el nombre del club también va con la fuente navideña: se vuelve a pasar a la bandera cuando carga.
+  document.documentElement.classList.add("fiestas");
+  document.fonts?.load('20px "Christmas Matcha"').then(() => window.ClubRocaBandera?.recopiar(), () => {});
+
+  // El 6 está partido en 8 pedazos: las grietas salen de un golpe en el trazo izquierdo y van en zigzag
+  // hasta el borde; los pedazos son lo que queda entre dos grietas. Medidas en unidades del dibujo (240 × 80).
+  const C = [194, 50];
+  const BORDE = [[180, 4], [212, 4], [244, 4], [244, 36], [244, 76], [214, 76], [180, 76], [180, 30]];
+  const ZIGZAG = [[3.5, -3], [-3, 2.5], [2.5, -3.5], [-3.5, 3], [3, -2.5], [-2.5, 3.5], [3.5, -3], [-3, 2.5]];
+  const QUIEBRE = BORDE.map(([x, y], i) => {
+    const dx = x - C[0], dy = y - C[1], largo = Math.hypot(dx, dy), px = -dy / largo, py = dx / largo;
+    return [.33, .66].map((t, k) => [+(C[0] + dx * t + px * ZIGZAG[i][k]).toFixed(1), +(C[1] + dy * t + py * ZIGZAG[i][k]).toFixed(1)]);
+  });
+  const ORDEN_GRIETAS = [2, 5, 0, 3, 6, 1, 4, 7];
+  const GRIETAS = QUIEBRE.map(([a, b], i) => [C, a, b, BORDE[i]]);
+  const PEDAZOS = BORDE.map((p, i) => {
+    const j = (i + 1) % BORDE.length;
+    return [C, ...QUIEBRE[i], p, BORDE[j], QUIEBRE[j][1], QUIEBRE[j][0]];
+  });
+  // Hacia dónde vuela cada pedazo al romperse (x, y, giro en grados).
+  const VUELO = [[-40, -46, -70], [-6, -60, 35], [44, -50, 80], [62, -8, -45], [48, 52, 110], [6, 66, -90], [-46, 50, 60], [-60, 4, -120]];
+  const direccion = i => {
+    const j = (i + 1) % BORDE.length;
+    const dx = (BORDE[i][0] + BORDE[j][0]) / 2 - C[0], dy = (BORDE[i][1] + BORDE[j][1]) / 2 - C[1];
+    const largo = Math.hypot(dx, dy) || 1;
+    return [dx / largo, dy / largo];
+  };
+  const punto = p => p.join(" ");
+
+  // Versión de la página (para celulares y para lectores de pantalla): números en SVG y el cartel de la cuenta.
+  const svg = `
+    <svg class="año-cifras" viewBox="0 0 240 80" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="año-forma-6"><text x="210" y="68" class="año-digito">6</text></clipPath>
+        ${PEDAZOS.map((p, i) => `<clipPath id="año-pedazo-${i}"><polygon points="${p.map(punto).join(", ")}"/></clipPath>`).join("")}
+      </defs>
+      <text x="30" y="68" class="año-digito">2</text>
+      <text x="90" y="68" class="año-digito">0</text>
+      <text x="150" y="68" class="año-digito">2</text>
+      <text x="210" y="68" class="año-digito año-siete">7</text>
+      <g class="año-seis">
+        ${PEDAZOS.map((_, i) => `<g class="año-pedazo" clip-path="url(#año-pedazo-${i})"><text x="210" y="68" class="año-digito">6</text></g>`).join("")}
+        <g class="año-grietas" clip-path="url(#año-forma-6)">
+          ${GRIETAS.map(g => `<path d="M${g.map(punto).join(" L")}" pathLength="1"/>`).join("")}
+        </g>
+      </g>
+    </svg>`;
+  const caja = document.createElement("div");
+  caja.className = "año-nuevo";
+  // Con el 2027 aparecen los dos logos del club, uno a cada lado del año.
+  caja.innerHTML = `<div class="año-fila"><img class="año-logo" src="fotos/logo-club-recortado.png" alt="" width="40" height="40">${svg}`
+    + `<img class="año-logo" src="fotos/escudo.svg" alt="" width="40" height="40"></div><p class="año-cuenta" aria-live="off"></p>`;
+  const logos = [...caja.querySelectorAll(".año-logo")];
+  const cifras = caja.querySelector(".año-cifras");
+  const cuenta = caja.querySelector(".año-cuenta");
+  const pedazosNodos = [...caja.querySelectorAll(".año-pedazo")];
+  const grietasNodos = [...caja.querySelectorAll(".año-grietas path")];
+
+  // En la bandera si hay lugar (pantallas anchas); si no, arriba del video de inicio.
+  const ancha = window.matchMedia("(min-width: 980px)");
+  const enBandera = () => ancha.matches && Boolean(window.ClubRocaBandera);
+  const ubicar = () => {
+    (enBandera() ? header : hero).append(caja);
+    caja.classList.toggle("año-en-bandera", enBandera());
+    hero.classList.toggle("con-año-nuevo", !enBandera());   // le hace lugar arriba del texto del video
+  };
+  ubicar();
+  ancha.addEventListener("change", ubicar);
+
+  // Estado de la cuenta: cuánto se agrietó, cuándo apareció cada grieta y cuándo se rompió.
+  const estado = { avance: 0, separa: 0, tiembla: false, visibles: 0, aparecio: [], rotoDesde: null };
+
+  // ---------- Pintado sobre la tela (pantallas anchas) ----------
+  // La bandera lo pasa a tiras finitas que suben y bajan con cada pliegue, como el escudo y el nombre.
+  // Los números van con la fuente Christmas Matcha (si todavía no cargó, con la de los títulos).
+  const fuente = `"Christmas Matcha", ${getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif"}`;
+  document.fonts?.load('80px "Christmas Matcha"').then(() => window.ClubRocaBandera?.redibujar(), () => {});
+  const ROJO = "#df302b", AZUL = "#101f4d";
+  const tira = document.createElement("canvas");
+  const capa6 = document.createElement("canvas");
+  const MARGEN = 46;   // lugar alrededor para los pedazos que salen volando
+  const suave = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+  const rebote = t => { t = Math.min(1, Math.max(0, t)); const c = 1.7; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+  const digito = (p, signo, x, y, u) => {
+    p.lineJoin = "round";
+    p.lineWidth = 7 * u;
+    p.strokeStyle = "#fff";
+    p.strokeText(signo, x, y);
+    p.fillStyle = ROJO;
+    p.fillText(signo, x, y);
+  };
+  const pintar = escala => {
+    if (!caja.classList.contains("año-en-bandera")) return null;
+    const origen = header.getBoundingClientRect();
+    const lugar = caja.getBoundingClientRect();
+    const zona = cifras.getBoundingClientRect();
+    if (!lugar.width || !zona.width) return null;
+    const u = zona.width / 240;                    // px por unidad del dibujo
+    const ox = zona.left - lugar.left + MARGEN, oy = zona.top - lugar.top + MARGEN;
+    tira.width = Math.ceil((lugar.width + MARGEN * 2) * escala);
+    tira.height = Math.ceil((lugar.height + MARGEN * 2) * escala);
+    const p = tira.getContext("2d");
+    p.setTransform(escala, 0, 0, escala, 0, 0);
+    p.font = `${94 * u}px ${fuente}`;   // esta fuente es más chica: se agranda un poco
+    p.textAlign = "center";
+    p.textBaseline = "alphabetic";
+    const ya = performance.now();
+    const roto = estado.rotoDesde === null ? -1 : (ya - estado.rotoDesde) / 1000;   // segundos desde que se rompió
+    // 2 0 2
+    [["2", 30], ["0", 90], ["2", 150]].forEach(([signo, x]) => digito(p, signo, ox + x * u, oy + 68 * u, u));
+    // El 7 que sale de adentro
+    if (roto >= 0) {
+      const t = (roto - .35) / .9;
+      if (t > 0) {
+        p.save();
+        p.globalAlpha = Math.min(1, t * 1.8);
+        const s = .25 + .75 * rebote(t);
+        p.translate(ox + 210 * u, oy + 42 * u);
+        p.scale(s, s);
+        p.shadowColor = "#ffc533";
+        p.shadowBlur = 10 * u;
+        digito(p, "7", 0, 26 * u, u);
+        p.restore();
+      }
+    }
+    // El 6 con sus grietas, en una capa aparte (las grietas solo se ven sobre el número)
+    if (roto < 1.6) {
+      capa6.width = tira.width;
+      capa6.height = tira.height;
+      const c = capa6.getContext("2d");
+      c.setTransform(escala, 0, 0, escala, 0, 0);
+      c.font = p.font;
+      c.textAlign = "center";
+      digito(c, "6", ox + 210 * u, oy + 68 * u, u);
+      c.globalCompositeOperation = "source-atop";
+      c.strokeStyle = "#fff";
+      c.lineWidth = 2.4 * u;
+      c.lineCap = c.lineJoin = "round";
+      ORDEN_GRIETAS.slice(0, estado.visibles).forEach(n => {
+        const g = GRIETAS[n];
+        const largo = g.slice(1).reduce((suma, q, k) => suma + Math.hypot(q[0] - g[k][0], q[1] - g[k][1]), 0) * u;
+        const avance = roto >= 0 ? 1 : suave((ya - (estado.aparecio[n] ?? -1e9)) / 1600);
+        c.setLineDash([largo * avance, largo]);
+        c.beginPath();
+        g.forEach(([x, y], k) => c[k ? "lineTo" : "moveTo"](ox + x * u, oy + y * u));
+        c.stroke();
+      });
+      // Los pedazos: se separan de a poco, tiemblan al final y vuelan al romperse
+      const temblor = estado.tiembla ? [(Math.random() - .5) * 3 * u, (Math.random() - .5) * 2 * u] : [0, 0];
+      p.save();
+      p.setTransform(1, 0, 0, 1, 0, 0);
+      PEDAZOS.forEach((forma, i) => {
+        const [dx, dy] = direccion(i);
+        let mx = dx * estado.separa * u + temblor[0], my = dy * estado.separa * u + temblor[1], giro = 0, alfa = 1;
+        if (roto >= 0) {
+          const t = suave(roto / 1.3);
+          mx += VUELO[i][0] * u * t; my += VUELO[i][1] * u * t; giro = VUELO[i][2] * t;
+          alfa = 1 - Math.min(1, Math.max(0, (roto - .15) / 1.1));
+        }
+        if (alfa <= 0) return;
+        const cx = forma.reduce((s, q) => s + q[0], 0) / forma.length, cy = forma.reduce((s, q) => s + q[1], 0) / forma.length;
+        p.save();
+        p.globalAlpha = alfa;
+        p.scale(escala, escala);
+        p.translate(ox + cx * u + mx, oy + cy * u + my);
+        p.rotate(giro * Math.PI / 180);
+        p.translate(-(ox + cx * u), -(oy + cy * u));
+        p.beginPath();
+        forma.forEach(([x, y], k) => p[k ? "lineTo" : "moveTo"](ox + x * u, oy + y * u));
+        p.closePath();
+        p.clip();
+        p.drawImage(capa6, 0, 0, capa6.width / escala, capa6.height / escala);
+        p.restore();
+      });
+      p.restore();
+    }
+    // El cartel de la cuenta
+    const texto = cuenta.textContent;
+    // Los logos del club, a los costados del 2027
+    if (roto >= 0) {
+      p.save();
+      p.globalAlpha = Math.min(1, Math.max(0, (roto - .5) / .6));
+      p.shadowColor = "#fff";
+      p.shadowBlur = 3;
+      logos.forEach(logo => {
+        if (!logo.complete || !logo.naturalWidth) return;
+        const r = logo.getBoundingClientRect();
+        const medida = Math.min(r.width / logo.naturalWidth, r.height / logo.naturalHeight);
+        const w = logo.naturalWidth * medida, h = logo.naturalHeight * medida;
+        for (let i = 0; i < 2; i++) p.drawImage(logo, r.left - lugar.left + MARGEN + (r.width - w) / 2, r.top - lugar.top + MARGEN + (r.height - h) / 2, w, h);
+      });
+      p.restore();
+    }
+    const cx = cuenta.offsetLeft + MARGEN, cy = cuenta.offsetTop + MARGEN, cw = cuenta.offsetWidth, ch = cuenta.offsetHeight;
+    p.beginPath();
+    p.roundRect(cx, cy, cw, ch, ch / 2);
+    p.fillStyle = roto >= 0 ? ROJO : AZUL;
+    p.fill();
+    p.lineWidth = 2;
+    p.strokeStyle = "#fff";
+    p.stroke();
+    const letra = getComputedStyle(cuenta);
+    p.font = `${letra.fontWeight} ${letra.fontSize} ${letra.fontFamily}`;
+    p.fillStyle = "#fff";
+    p.textBaseline = "middle";
+    p.fillText(texto, cx + cw / 2, cy + ch / 2 + .5);
+    return { tira, x: lugar.left - origen.left - MARGEN, y: lugar.top - origen.top - MARGEN, medio: zona.top - origen.top + zona.height * .55 };
+  };
+  window.ClubRocaBandera?.pintarEncima(pintar);
+
+  // ---------- Cuenta regresiva ----------
+  const dos = n => String(n).padStart(2, "0");
+  const papelPicado = () => {
+    if (menosMovimiento) return;
+    const lluvia = document.createElement("div");
+    lluvia.className = "año-papelitos";
+    lluvia.setAttribute("aria-hidden", "true");
+    const colores = ["#263dba", "#ffffff", "#df302b"];   // solo los colores del club: azul, blanco y rojo
+    for (let i = 0; i < 650; i++) {   // bastantes, y van cayendo durante unos segundos
+      const papel = document.createElement("span");
+      papel.style.left = `${Math.random() * 100}%`;
+      papel.style.background = colores[i % colores.length];
+      papel.style.animationDuration = `${2.8 + Math.random() * 2.4}s`;
+      papel.style.animationDelay = `${Math.random() * 4.5}s`;
+      papel.style.setProperty("--giro", `${Math.random() > .5 ? "" : "-"}${360 + Math.random() * 540}deg`);
+      lluvia.append(papel);
+    }
+    document.body.append(lluvia);
+    setTimeout(() => lluvia.remove(), 11000);
+  };
+  // animar: se ve cómo se rompe el 6 (justo a las 00:00). Los papelitos caen siempre: también a cada uno que entra después.
+  const romper = animar => {
+    estado.rotoDesde = animar && !menosMovimiento ? performance.now() : -1e9;
+    estado.tiembla = false;
+    caja.classList.remove("año-tiembla");
+    caja.classList.add("año-roto");
+    cuenta.textContent = "¡Feliz 2027! Te desea el Club Roca";
+    caja.setAttribute("aria-label", "¡Feliz 2027! Te desea el Club Roca");
+    papelPicado();
+  };
+
+  let reloj;
+  let primera = true;
+  const actualizar = () => {
+    const falta = AÑO_NUEVO - ahora();
+    if (falta <= 0) {
+      clearInterval(reloj);
+      romper(!primera);   // si se abre la página después, ya aparece el 2027 y caen los papelitos
+      return;
+    }
+    // Cuánto se agrietó el 6: de 0 (20/12) a 1 (Año Nuevo).
+    estado.avance = Math.min(1, Math.max(0, (ahora() - DESDE) / (AÑO_NUEVO - DESDE)));
+    const visibles = Math.ceil(estado.avance * GRIETAS.length);
+    for (let i = estado.visibles; i < visibles; i++) estado.aparecio[ORDEN_GRIETAS[i]] = primera ? -1e9 : performance.now();
+    estado.visibles = visibles;
+    ORDEN_GRIETAS.forEach((n, i) => grietasNodos[n].classList.toggle("año-grieta-visible", i < visibles));
+    // Ya cerca del final, los pedazos se empiezan a separar.
+    estado.separa = Math.max(0, estado.avance - .75) * 6 + (falta < 60000 ? 1.2 : 0);
+    pedazosNodos.forEach((p, i) => {
+      const [dx, dy] = direccion(i);
+      p.style.transform = `translate(${(dx * estado.separa).toFixed(2)}px, ${(dy * estado.separa).toFixed(2)}px)`;
+    });
+    estado.tiembla = falta <= 10000 && !menosMovimiento;
+    caja.classList.toggle("año-tiembla", estado.tiembla);
+    const s = Math.floor(falta / 1000);
+    const dias = Math.floor(s / 86400);
+    cuenta.textContent = falta <= 10000 ? `¡${Math.ceil(falta / 1000)}!`
+      : `Faltan ${dias ? `${dias} ${dias === 1 ? "día" : "días"} · ` : ""}${dos(Math.floor(s / 3600) % 24)}:${dos(Math.floor(s / 60) % 60)}:${dos(s % 60)} para el 2027`;
+    caja.setAttribute("aria-label", cuenta.textContent);
+    window.ClubRocaBandera?.redibujar();
+    primera = false;
+  };
+  actualizar();
+  if (!caja.classList.contains("año-roto")) reloj = setInterval(actualizar, 250);
 })();

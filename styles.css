@@ -925,3 +925,58 @@ h2 .texto-azul { color: var(--blue); }
   .solapas a { font-size: 8px; }
   .solapas .solapa-ajustada { font-size: 7.2px; }
 }
+
+/* ---------- Bienvenida al 2027 (app.js la pone del 20/12 al 7/1) ---------- */
+/* Christmas Matcha, de Khurasan Studio: gratis para uso personal y comercial (ver la licencia que viene con la fuente). */
+@font-face { font-family: "Christmas Matcha"; src: url("fotos/christmas-matcha.ttf") format("truetype"); font-display: swap; }
+/* Durante las fiestas (app.js pone .fiestas) el nombre del club, arriba y abajo, también va con esa fuente. */
+.fiestas .brand strong { font: 400 22px/1 "Christmas Matcha", var(--font-display); letter-spacing: .04em; }
+.fiestas .brand small { font-family: "Christmas Matcha", var(--font-body); font-weight: 400; font-size: 10px; letter-spacing: .06em; }
+.fiestas .footer-brand strong { font-size: 18px; }
+.fiestas .footer-brand small { font-size: 9px; }
+.año-nuevo { position: absolute; z-index: 2; display: grid; justify-items: center; gap: 2px; width: max-content; pointer-events: none; }   /* max-content: que no se corra hacia un costado */
+.año-cifras { display: block; overflow: visible; }
+/* El año con un logo del club a cada lado (los logos aparecen con el 2027). */
+.año-fila { display: flex; align-items: center; gap: 8px; }
+.año-logo { display: none; width: 38px; height: 38px; object-fit: contain; }
+.año-roto .año-logo { display: block; }
+.año-en-bandera .año-logo { opacity: 0; }
+.año-nuevo:not(.año-en-bandera) .año-logo { width: 46px; height: 46px; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 2px 6px rgba(0, 0, 0, .4)); animation: año-logo-entra .6s ease-out .5s both; }
+@keyframes año-logo-entra { from { opacity: 0; transform: scale(.6); } }
+/* Los números en rojo con borde blanco, para que se lean sobre cualquier color. */
+.año-digito { font: 400 94px "Christmas Matcha", var(--font-display); text-anchor: middle; fill: var(--red); stroke: var(--white); stroke-width: 7; stroke-linejoin: round; paint-order: stroke; }
+.año-cuenta { margin: 0; padding: 2px 10px; border-radius: 99px; color: var(--white); background: var(--navy); font: 700 11px/1.4 var(--font-body); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--white); }
+/* En la bandera: app.js lo pinta sobre la tela para que flamee con ella; estos quedan invisibles (solo marcan el lugar). */
+.año-en-bandera { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.año-en-bandera .año-cifras { width: 128px; height: 43px; }
+.año-en-bandera .año-cifras, .año-en-bandera .año-cuenta { opacity: 0; }
+/* Arriba del video de inicio (pantallas angostas). */
+.año-nuevo:not(.año-en-bandera) { top: 16px; left: 50%; transform: translateX(-50%); }
+.año-nuevo:not(.año-en-bandera) .año-cifras { width: 168px; height: 56px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45)); }
+.año-nuevo:not(.año-en-bandera) .año-cuenta { color: var(--navy); background: var(--white); box-shadow: 0 2px 10px rgba(0, 0, 0, .3); font-size: 12px; }
+.hero.con-año-nuevo .hero-content { padding-top: 120px; }
+/* Las grietas del 6 aparecen de a una, como si se fuera quebrando. */
+.año-grietas path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s ease-out; }
+.año-grietas path.año-grieta-visible { stroke-dashoffset: 0; }
+.año-pedazo { transition: transform .8s ease-out, opacity 1s ease-in; transform-box: fill-box; transform-origin: center; }
+.año-siete { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.25); transition: opacity .5s ease-out .35s, transform .9s cubic-bezier(.2, 1.6, .4, 1) .35s; }
+.año-tiembla .año-seis { animation: año-temblor .18s linear infinite; }
+@keyframes año-temblor { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.5px, .8px); } 50% { transform: translate(1.2px, -1px); } 75% { transform: translate(-.8px, -.6px); } }
+/* ¡Se rompe! Cada pedazo sale para su lado y aparece el 7. */
+.año-roto .año-grietas { opacity: 0; transition: opacity .2s; }
+.año-roto .año-pedazo { opacity: 0; transition: transform 1.3s cubic-bezier(.2, .7, .3, 1), opacity 1.1s ease-in .15s; }
+.año-roto .año-pedazo:nth-child(1) { transform: translate(-40px, -46px) rotate(-70deg) !important; }
+.año-roto .año-pedazo:nth-child(2) { transform: translate(-6px, -60px) rotate(35deg) !important; }
+.año-roto .año-pedazo:nth-child(3) { transform: translate(44px, -50px) rotate(80deg) !important; }
+.año-roto .año-pedazo:nth-child(4) { transform: translate(62px, -8px) rotate(-45deg) !important; }
+.año-roto .año-pedazo:nth-child(5) { transform: translate(48px, 52px) rotate(110deg) !important; }
+.año-roto .año-pedazo:nth-child(6) { transform: translate(6px, 66px) rotate(-90deg) !important; }
+.año-roto .año-pedazo:nth-child(7) { transform: translate(-46px, 50px) rotate(60deg) !important; }
+.año-roto .año-pedazo:nth-child(8) { transform: translate(-60px, 4px) rotate(-120deg) !important; }
+.año-roto .año-siete { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px #ffc533); }
+.año-roto .año-cuenta, .año-nuevo:not(.año-en-bandera).año-roto .año-cuenta { color: var(--white); background: var(--red); }
+/* Papel picado al llegar el 2027. */
+.año-papelitos { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.año-papelitos span { position: absolute; top: -20px; width: 8px; height: 13px; border-radius: 2px; box-shadow: 0 0 1px rgba(0, 0, 0, .35); animation: año-papel linear forwards; }
+@keyframes año-papel { to { transform: translateY(calc(100vh + 40px)) rotate(var(--giro, 540deg)); } }
+@media (prefers-reduced-motion: reduce) { .año-pedazo, .año-siete, .año-grietas path { transition: opacity .4s; } .año-roto .año-pedazo { transform: none !important; } }

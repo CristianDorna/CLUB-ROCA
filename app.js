@@ -766,7 +766,8 @@
   // El 6 está partido en 8 pedazos: las grietas salen de un golpe en el trazo izquierdo y van en zigzag
   // hasta el borde; los pedazos son lo que queda entre dos grietas. Medidas en unidades del dibujo (240 × 80).
   const C = [194, 50];
-  const BORDE = [[180, 4], [212, 4], [244, 4], [244, 36], [244, 76], [214, 76], [180, 76], [180, 30]];
+  // Bien amplio: esta fuente es alta y la punta del 6 sube mucho (si el borde la tocara, la cortaría).
+  const BORDE = [[174, -24], [212, -24], [250, -24], [250, 36], [250, 92], [214, 92], [174, 92], [174, 30]];
   const ZIGZAG = [[3.5, -3], [-3, 2.5], [2.5, -3.5], [-3.5, 3], [3, -2.5], [-2.5, 3.5], [3.5, -3], [-3, 2.5]];
   const QUIEBRE = BORDE.map(([x, y], i) => {
     const dx = x - C[0], dy = y - C[1], largo = Math.hypot(dx, dy), px = -dy / largo, py = dx / largo;
@@ -790,7 +791,7 @@
 
   // Versión de la página (para celulares y para lectores de pantalla): números en SVG y el cartel de la cuenta.
   const svg = `
-    <svg class="año-cifras" viewBox="0 0 240 80" aria-hidden="true" focusable="false">
+    <svg class="año-cifras" viewBox="-8 -14 256 100" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id="año-forma-6"><text x="210" y="68" class="año-digito">6</text></clipPath>
         ${PEDAZOS.map((p, i) => `<clipPath id="año-pedazo-${i}"><polygon points="${p.map(punto).join(", ")}"/></clipPath>`).join("")}
@@ -856,8 +857,9 @@
     const lugar = caja.getBoundingClientRect();
     const zona = cifras.getBoundingClientRect();
     if (!lugar.width || !zona.width) return null;
-    const u = zona.width / 240;                    // px por unidad del dibujo
-    const ox = zona.left - lugar.left + MARGEN, oy = zona.top - lugar.top + MARGEN;
+    // El dibujo mide 240 × 80, con un borde de 8 a los costados y 14 arriba y abajo para que no se corte nada.
+    const u = zona.width / 256;                    // px por unidad del dibujo
+    const ox = zona.left - lugar.left + MARGEN + 8 * u, oy = zona.top - lugar.top + MARGEN + 14 * u;
     tira.width = Math.ceil((lugar.width + MARGEN * 2) * escala);
     tira.height = Math.ceil((lugar.height + MARGEN * 2) * escala);
     const p = tira.getContext("2d");

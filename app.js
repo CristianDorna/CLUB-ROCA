@@ -499,11 +499,11 @@
     barra.scrollTo({ left: marcada.offsetLeft - (barra.clientWidth - marcada.offsetWidth) / 2, behavior: "smooth" });
   };
   const medir = () => {
-    alto = encabezado.offsetHeight + barra.offsetHeight; // las solapitas van arriba, debajo de la bandera
+    alto = encabezado.offsetHeight + barra.offsetHeight - (parseFloat(getComputedStyle(barra).getPropertyValue("--solapas-extra")) || 0); // las solapitas van arriba, debajo de la bandera
     espera = conEfecto ? Math.round(raiz.clientHeight * (celular.matches ? PAUSA_CELULAR : PAUSA)) : 0;
     raiz.style.setProperty("--alto-barra", `${encabezado.offsetHeight}px`);
     raiz.style.setProperty("--alto-encabezado", `${alto}px`);
-    raiz.style.setProperty("--alto-solapas", `${barra.offsetHeight}px`);
+    raiz.style.setProperty("--alto-solapas", `${barra.offsetHeight - (parseFloat(getComputedStyle(barra).getPropertyValue("--solapas-extra")) || 0)}px`);   // sin el lugar extra para el gorrito
     raiz.style.setProperty("--hoja-espera", `${espera}px`);
     let inicio = contenedor.offsetTop;
     medidas = hojas.map((hoja, i) => {
@@ -970,6 +970,171 @@
     return { tira, x: lugar.left - origen.left - MARGEN, y: lugar.top - origen.top - MARGEN, medio: zona.top - origen.top + zona.height * .55 };
   };
   window.ClubRocaBandera?.pintarEncima(pintar);
+
+  // ---------- Gorrito de Papá Noel en el escudo y arbolito después de «CLUB ROCA» ----------
+  // Se pintan en la bandera (flamean con ella) y se van con el resto de los adornos.
+  const nombreClub = header.querySelector(".brand strong");
+  const adorno = (ancho, alto, dibujo) => {
+    let guardado = null, clave = "";
+    return (escala, lugar) => {
+      const nueva = `${escala}|${ancho}|${alto}`;
+      if (clave !== nueva) {
+        clave = nueva;
+        guardado = document.createElement("canvas");
+        const margen = 6;
+        guardado.width = Math.ceil((ancho + margen * 2) * escala);
+        guardado.height = Math.ceil((alto + margen * 2) * escala);
+        const p = guardado.getContext("2d");
+        p.setTransform(escala, 0, 0, escala, margen * escala, margen * escala);
+        p.shadowColor = "rgba(255, 255, 255, .9)";   // un bordecito claro, como el escudo
+        p.shadowBlur = 2.5 * escala;
+        dibujo(p);
+      }
+      return { tira: guardado, x: lugar.x - 6, y: lugar.y - 6, medio: lugar.y + alto / 2 };
+    };
+  };
+  // Los adornos de Navidad (gorro, arbolito, guirnaldas y regalos) se van a las 00:00 del 26; el 2027 sigue.
+  // Para probarlo: index.html?pruebaNavidad=10 hace como si faltaran 10 segundos (negativo: como si ya hubiera pasado).
+  const NAVIDAD = Date.UTC(2026, 11, 25, 3);   // 00:00 en Argentina
+  const pruebaNavidad = Number(new URLSearchParams(location.search).get("pruebaNavidad"));
+  const corrimientoNavidad = Number.isFinite(pruebaNavidad) && pruebaNavidad !== 0 ? NAVIDAD - pruebaNavidad * 1000 - Date.now() : 0;
+  const FIN_NAVIDAD = Date.UTC(2026, 11, 26, 3);   // 00:00 del 26 en Argentina
+  let enNavidad = Date.now() + corrimientoNavidad < FIN_NAVIDAD;
+  if (enNavidad) setTimeout(() => {
+    enNavidad = false;
+    document.querySelectorAll(".gorrito, .guirnalda").forEach(e => e.remove());
+    window.ClubRocaBandera?.redibujar();
+  }, Math.min(FIN_NAVIDAD - Date.now() - corrimientoNavidad, 2 ** 31 - 1));
+  // Gorrito de Papá Noel en la solapa «Inicio».
+  const solapaInicio = enNavidad && document.querySelector('.solapas a[href="#inicio"]');
+  if (solapaInicio) {
+    const gorro = document.createElement("span");
+    gorro.className = "gorrito";
+    gorro.setAttribute("aria-hidden", "true");
+    gorro.innerHTML = `<svg viewBox="0 0 100 66" focusable="false">
+      <defs><linearGradient id="gorrito-rojo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f25550"/><stop offset=".6" stop-color="#d42a25"/><stop offset="1" stop-color="#9c1814"/></linearGradient></defs>
+      <path d="M8 55C10 30 26 6 50 4C68 2 83 14 90 34L83 37C79 27 73 21 66 21C73 33 81 45 92 55Z" fill="url(#gorrito-rojo)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M66 21C73 33 81 45 92 55" fill="none" stroke="#7d120f" stroke-width="1.4" opacity=".5"/>
+      <path d="M18 40C24 20 36 11 50 9" fill="none" stroke="#ff8d88" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+      <rect x="1.5" y="52.5" width="97" height="12" rx="6" fill="#fff" stroke="rgba(16,31,77,.22)" stroke-width=".8"/>
+      <circle cx="87" cy="37" r="7" fill="#fff" stroke="rgba(16,31,77,.22)" stroke-width=".8"/>
+    </svg>`;
+    solapaInicio.classList.add("con-gorrito");
+    solapaInicio.append(gorro);
+  }
+  // Guirnaldas a los dos costados, a lo largo de toda la página.
+  if (enNavidad) for (const lado of ["izquierda", "derecha"]) {
+    const guirnalda = document.createElement("div");
+    guirnalda.className = `guirnalda guirnalda-${lado}`;
+    guirnalda.setAttribute("aria-hidden", "true");
+    document.body.append(guirnalda);
+  }
+  // Lluvia de regalos en Navidad: a las 00:00 del 25 para quien tenga la página abierta, y durante todo el 25 a cada uno que entra.
+  const estilosRegalo = [["#263dba", "#df302b"], ["#df302b", "#ffffff"], ["#ffffff", "#df302b"], ["#263dba", "#ffffff"], ["#df302b", "#263dba"], ["#ffffff", "#263dba"]];   // solo azul, blanco y rojo, como el club
+  // Un paquete con los dos escudos del club, uno a cada lado de la cinta.
+  const regaloNuevo = (i, tam) => {
+    const [caja, cinta] = estilosRegalo[i % estilosRegalo.length];
+    const regalo = document.createElement("span");
+    regalo.style.width = `${tam}px`;
+    regalo.style.height = `${tam}px`;
+    regalo.innerHTML = `<svg viewBox="0 0 40 40" focusable="false">
+      <path d="M20 11C15 3 7 4 9 9C10 12 16 12 20 11C24 12 30 12 31 9C33 4 25 3 20 11Z" fill="none" stroke="${cinta}" stroke-width="2.6" stroke-linejoin="round"/>
+      <rect x="4" y="11" width="32" height="8" rx="1.5" fill="${caja}" stroke="rgba(14,26,65,.35)" stroke-width=".8"/>
+      <rect x="6" y="19" width="28" height="18" rx="1.5" fill="${caja}" stroke="rgba(14,26,65,.35)" stroke-width=".8"/>
+      <rect x="17" y="11" width="6" height="26" fill="${cinta}"/>
+      <rect x="6" y="19" width="28" height="2.2" fill="rgba(14,26,65,.18)"/>
+      <image href="fotos/logo-club-recortado.png" x="6.6" y="22" width="10" height="13" preserveAspectRatio="xMidYMid meet"/>
+      <image href="fotos/escudo.svg" x="23.4" y="22" width="10" height="13" preserveAspectRatio="xMidYMid meet"/>
+    </svg>`;
+    return regalo;
+  };
+  const lluviaDeRegalos = () => {
+    if (menosMovimiento) return;
+    const lluvia = document.createElement("div");
+    lluvia.className = "regalos";
+    lluvia.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 70; i++) {
+      const regalo = regaloNuevo(i, 46 + Math.random() * 30);   // grandes, para que se vean los dos escudos
+      regalo.style.left = `${Math.random() * 100}%`;
+      regalo.style.animationDuration = `${4 + Math.random() * 3}s`;
+      regalo.style.animationDelay = `${Math.random() * 7}s`;
+      regalo.style.setProperty("--giro", `${Math.random() > .5 ? "" : "-"}${60 + Math.random() * 240}deg`);
+      regalo.style.setProperty("--vaiven", `${(Math.random() - .5) * 160}px`);
+      lluvia.append(regalo);
+    }
+    document.body.append(lluvia);
+    setTimeout(() => lluvia.remove(), 16000);
+  };
+  // Regalos que caen todo el tiempo al lado de las guirnaldas, mientras dure la Navidad.
+  if (enNavidad && !menosMovimiento) {
+    const costados = document.createElement("div");
+    costados.className = "regalos regalos-costados";
+    costados.setAttribute("aria-hidden", "true");
+    document.body.append(costados);
+    const celu = window.matchMedia("(max-width: 600px)");
+    let cuenta = 0;
+    const soltar = () => {
+      if (!enNavidad) { clearInterval(goteo); costados.remove(); return; }
+      if (document.hidden) return;
+      const regalo = regaloNuevo(cuenta, celu.matches ? 17 + Math.random() * 4 : 34 + Math.random() * 14);
+      regalo.style[cuenta++ % 2 ? "right" : "left"] = `${celu.matches ? 2 + Math.random() * 3 : 46 + Math.random() * 18}px`;
+      regalo.style.animationDuration = `${7 + Math.random() * 4}s`;
+      regalo.style.setProperty("--giro", `${Math.random() > .5 ? "" : "-"}${90 + Math.random() * 180}deg`);
+      regalo.style.setProperty("--vaiven", `${(Math.random() - .5) * 24}px`);
+      regalo.addEventListener("animationend", () => regalo.remove());
+      costados.append(regalo);
+    };
+    const goteo = setInterval(soltar, 1100);
+    soltar();
+  }
+  const faltaNavidad = NAVIDAD - (Date.now() + corrimientoNavidad);
+  if (faltaNavidad <= 0 && faltaNavidad > -864e5) lluviaDeRegalos();
+  else if (faltaNavidad > 0 && faltaNavidad < 864e5) setTimeout(lluviaDeRegalos, faltaNavidad);
+  // Arbolito con estrella y bolitas (dibujado en 26 × 34), al lado del nombre: alto como la bandera, de la franja azul a la roja.
+  const arbolito = escala => {
+    if (!enNavidad) return null;
+    const r = nombreClub?.getBoundingClientRect();
+    if (!r?.width) return null;
+    const origen = header.getBoundingClientRect();
+    // Después del renglón más largo del nombre, para no taparlo.
+    const derecha = Math.max(...[...header.querySelectorAll(".brand strong, .brand small")].map(e => e.getBoundingClientRect().right));
+    const alto = Math.round(origen.height - 10), ancho = Math.round(alto * 26 / 34);
+    const pintor = adorno(ancho, alto, p => {
+      p.scale(ancho / 26, alto / 34);
+      p.fillStyle = "#6b3f1d";
+      p.fillRect(11, 28, 4, 5);                // tronco
+      const verde = p.createLinearGradient(0, 4, 0, 30);
+      verde.addColorStop(0, "#2fb35a");
+      verde.addColorStop(1, "#126b31");
+      p.fillStyle = verde;
+      [[13, 4, 7, 13], [13, 9, 10, 21], [13, 15, 13, 29]].forEach(([x, arriba, mitad, abajo]) => {
+        p.beginPath();
+        p.moveTo(x, arriba);
+        p.lineTo(x + mitad, abajo);
+        p.lineTo(x - mitad, abajo);
+        p.closePath();
+        p.fill();
+      });
+      p.shadowBlur = 0;
+      [[9, 13, "#df302b"], [16, 18, "#263dba"], [10, 22, "#ffc533"], [18, 25, "#df302b"], [7, 27, "#263dba"], [14, 11, "#ffc533"]].forEach(([x, y, color]) => {
+        p.fillStyle = color;
+        p.beginPath();
+        p.arc(x, y, 1.5, 0, Math.PI * 2);
+        p.fill();
+      });
+      // Estrella
+      p.fillStyle = "#ffc533";
+      p.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const radio = i % 2 ? 1.6 : 4, angulo = -Math.PI / 2 + i * Math.PI / 5;
+        p[i ? "lineTo" : "moveTo"](13 + radio * Math.cos(angulo), 4 + radio * Math.sin(angulo));
+      }
+      p.closePath();
+      p.fill();
+    });
+    return pintor(escala, { x: derecha - origen.left + 10, y: 4 });
+  };
+  window.ClubRocaBandera?.pintarEncima(arbolito);
 
   // ---------- Cuenta regresiva ----------
   const dos = n => String(n).padStart(2, "0");

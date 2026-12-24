@@ -980,3 +980,23 @@ h2 .texto-azul { color: var(--blue); }
 .año-papelitos span { position: absolute; top: -20px; width: 8px; height: 13px; border-radius: 2px; box-shadow: 0 0 1px rgba(0, 0, 0, .35); animation: año-papel linear forwards; }
 @keyframes año-papel { to { transform: translateY(calc(100vh + 40px)) rotate(var(--giro, 540deg)); } }
 @media (prefers-reduced-motion: reduce) { .año-pedazo, .año-siete, .año-grietas path { transition: opacity .4s; } .año-roto .año-pedazo { transform: none !important; } }
+/* Gorrito de Papá Noel en la solapa «Inicio» (app.js lo pone durante las fiestas). */
+.solapas a.con-gorrito { overflow: visible; }
+/* Gorro del ancho de la solapa, apoyado arriba. Las solapas se estiran hacia arriba para que no se corte (app.js descuenta --solapas-extra). */
+.gorrito { position: absolute; bottom: calc(100% - 9px); left: -7%; z-index: 1; width: 114%; aspect-ratio: 100 / 66; transform: rotate(-3deg); transform-origin: 50% 100%; pointer-events: none; filter: drop-shadow(0 0 1.5px rgba(14, 26, 65, .9)) drop-shadow(0 3px 5px rgba(14, 26, 65, .55)); }
+.gorrito svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 601px) { .fiestas .solapas { --solapas-extra: 58px; top: calc(var(--alto-barra, 82px) - 58px); padding-top: 66px; } }
+@media (max-width: 600px) { .gorrito { bottom: calc(100% - 5px); left: -8%; width: 116%; } }
+/* Guirnaldas a los costados de la página. */
+.guirnalda { position: fixed; top: 0; bottom: 0; z-index: 18; width: 54px; background: url("fotos/guirnalda.svg") center top / 54px auto repeat-y; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+.guirnalda-izquierda { left: -6px; }
+.guirnalda-derecha { right: -6px; transform: scaleX(-1); background-position: center 60px; }
+@media (max-width: 600px) { .guirnalda { width: 30px; background-size: 30px auto; } .guirnalda-izquierda { left: -5px; } .guirnalda-derecha { right: -5px; } }
+/* Regalos que caen en Navidad. */
+.regalos { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.regalos span { position: absolute; top: -70px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .3)); animation: regalo-cae ease-in forwards; }
+.regalos svg { display: block; width: 100%; height: 100%; }
+@keyframes regalo-cae { 50% { translate: calc(var(--vaiven, 0px) * .6) 50vh; } to { translate: var(--vaiven, 0px) calc(100vh + 90px); rotate: var(--giro, 180deg); } }
+.regalos-costados { z-index: 17; }
+.regalos-costados span { animation-timing-function: linear; }
+@media (max-width: 600px) { .regalos-costados { z-index: 19; } }   /* en el celular caen sobre la guirnalda, para no tapar el texto */

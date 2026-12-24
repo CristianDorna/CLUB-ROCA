@@ -1005,22 +1005,23 @@
     document.querySelectorAll(".gorrito, .guirnalda").forEach(e => e.remove());
     window.ClubRocaBandera?.redibujar();
   }, Math.min(FIN_NAVIDAD - Date.now() - corrimientoNavidad, 2 ** 31 - 1));
-  // Gorrito de Papá Noel en la solapa «Inicio».
-  const solapaInicio = enNavidad && document.querySelector('.solapas a[href="#inicio"]');
-  if (solapaInicio) {
+  // Gorrito de Papá Noel: en la solapa «Inicio» en la compu y en «Contacto» en el celular (el CSS muestra uno u otro).
+  for (const [destino, cual] of [["#inicio", "pc"], ["#contacto", "movil"]]) {
+    const solapa = enNavidad && document.querySelector(`.solapas a[href="${destino}"]`);
+    if (!solapa) continue;
     const gorro = document.createElement("span");
-    gorro.className = "gorrito";
+    gorro.className = `gorrito gorrito-${cual}`;
     gorro.setAttribute("aria-hidden", "true");
     gorro.innerHTML = `<svg viewBox="0 0 100 66" focusable="false">
-      <defs><linearGradient id="gorrito-rojo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f25550"/><stop offset=".6" stop-color="#d42a25"/><stop offset="1" stop-color="#9c1814"/></linearGradient></defs>
-      <path d="M8 55C10 30 26 6 50 4C68 2 83 14 90 34L83 37C79 27 73 21 66 21C73 33 81 45 92 55Z" fill="url(#gorrito-rojo)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+      <defs><linearGradient id="gorrito-rojo-${cual}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f25550"/><stop offset=".6" stop-color="#d42a25"/><stop offset="1" stop-color="#9c1814"/></linearGradient></defs>
+      <path d="M8 55C10 30 26 6 50 4C68 2 83 14 90 34L83 37C79 27 73 21 66 21C73 33 81 45 92 55Z" fill="url(#gorrito-rojo-${cual})" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
       <path d="M66 21C73 33 81 45 92 55" fill="none" stroke="#7d120f" stroke-width="1.4" opacity=".5"/>
       <path d="M18 40C24 20 36 11 50 9" fill="none" stroke="#ff8d88" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
       <rect x="1.5" y="52.5" width="97" height="12" rx="6" fill="#fff" stroke="rgba(16,31,77,.22)" stroke-width=".8"/>
       <circle cx="87" cy="37" r="7" fill="#fff" stroke="rgba(16,31,77,.22)" stroke-width=".8"/>
     </svg>`;
-    solapaInicio.classList.add("con-gorrito");
-    solapaInicio.append(gorro);
+    solapa.classList.add(`con-gorrito-${cual}`);
+    solapa.append(gorro);
   }
   // Guirnaldas a los dos costados, a lo largo de toda la página.
   if (enNavidad) for (const lado of ["izquierda", "derecha"]) {

@@ -1,3 +1,58 @@
+// Compatibilidad con navegadores viejos (tablets y celulares sin actualizar): lo que les falta, hecho a mano.
+if (!Array.prototype.flatMap) Array.prototype.flatMap = function (funcion, este) { return [].concat(...this.map(funcion, este)); };
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...hijos) { while (this.firstChild) this.removeChild(this.firstChild); this.append(...hijos); };
+if (!window.ResizeObserver) window.ResizeObserver = class {
+  constructor(funcion) { this.avisar = () => funcion([]); }
+  observe() { window.removeEventListener("resize", this.avisar); window.addEventListener("resize", this.avisar); setTimeout(this.avisar, 0); }
+  unobserve() {}
+  disconnect() { window.removeEventListener("resize", this.avisar); }
+};
+(() => {
+  const consulta = window.matchMedia && window.matchMedia("all");
+  if (!consulta || consulta.addEventListener) return;
+  const molde = Object.getPrototypeOf(consulta);
+  molde.addEventListener = function (tipo, funcion) { this.addListener(funcion); };
+  molde.removeEventListener = function (tipo, funcion) { this.removeListener(funcion); };
+})();
+// Separación entre elementos (gap) en navegadores que no la tienen en flex (Chrome anterior al 84): se pone con márgenes.
+(() => {
+  const prueba = document.createElement("div");
+  prueba.style.cssText = "display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden";
+  prueba.append(document.createElement("div"), document.createElement("div"));
+  document.documentElement.append(prueba);
+  const tieneGap = prueba.scrollHeight === 1;
+  prueba.remove();
+  if (tieneGap) return;
+  const hechos = new WeakSet();
+  const separar = () => {
+    for (const caja of document.body.querySelectorAll("*")) {
+      const estilo = getComputedStyle(caja);
+      if (!/flex/.test(estilo.display)) continue;
+      const columnas = parseFloat(estilo.columnGap) || 0, filas = parseFloat(estilo.rowGap) || 0;
+      if (!columnas && !filas) continue;
+      const vertical = /column/.test(estilo.flexDirection), envuelve = estilo.flexWrap !== "nowrap";
+      const hijos = [...caja.children].filter(hijo => getComputedStyle(hijo).display !== "none" && getComputedStyle(hijo).position !== "absolute");
+      hijos.forEach((hijo, i) => {
+        if (hechos.has(hijo)) return;
+        hechos.add(hijo);
+        const suyo = getComputedStyle(hijo);
+        if (envuelve) {
+          if (i < hijos.length - 1) hijo.style.setProperty("margin-right", `${(parseFloat(suyo.marginRight) || 0) + columnas}px`, "important");
+          hijo.style.setProperty("margin-bottom", `${(parseFloat(suyo.marginBottom) || 0) + filas}px`, "important");
+        } else if (i > 0) {
+          if (vertical) hijo.style.setProperty("margin-top", `${(parseFloat(suyo.marginTop) || 0) + filas}px`, "important");
+          else hijo.style.setProperty("margin-left", `${(parseFloat(suyo.marginLeft) || 0) + columnas}px`, "important");
+        }
+      });
+    }
+  };
+  let espera;
+  const pronto = () => { clearTimeout(espera); espera = setTimeout(separar, 120); };
+  if (document.body) pronto(); else document.addEventListener("DOMContentLoaded", pronto);
+  window.addEventListener("load", pronto);
+  new MutationObserver(cambios => { if (cambios.some(cambio => [...cambio.addedNodes].some(nodo => nodo.nodeType === 1))) pronto(); }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
 (() => {
   // Menú desplegable del encabezado.
   const toggle = document.querySelector("[data-page-menu-toggle]");
@@ -193,7 +248,7 @@
     $(".album-caption").textContent = foto.alt;
     $(".album-count").textContent = fotos.length > 1 ? `${actual + 1} / ${fotos.length}` : "";
     thumbs.querySelectorAll("button").forEach((boton, i) => boton.setAttribute("aria-current", String(i === actual)));
-    thumbs.children[actual]?.scrollIntoView({ block: "nearest", inline: "center" });
+    if (thumbs.children[actual]) thumbs.children[actual].scrollIntoView({ block: "nearest", inline: "center" });
   };
 
   const abrir = (lista, indice = 0) => abrirFotos(
@@ -225,7 +280,7 @@
   dialog.addEventListener("close", () => {
     document.documentElement.classList.remove("album-abierto");
     photo.removeAttribute("src");
-    volverA?.focus();
+    if (volverA) volverA.focus();
   });
   // Tocar el fondo oscuro cierra el álbum.
   dialog.addEventListener("click", event => {
@@ -287,7 +342,7 @@
     sonido.setAttribute("aria-label", video.muted ? "Activar sonido" : "Silenciar");
     sonido.setAttribute("aria-pressed", String(!video.muted));
   };
-  sonido?.addEventListener("click", () => {
+  if (sonido) sonido.addEventListener("click", () => {
     video.muted = !video.muted;
     if (!video.muted && video.paused) video.play().catch(() => {});
     pintarSonido();
@@ -488,7 +543,7 @@
       const { quieta, tapa, tapada } = medidas[i];
       if (conEfecto) hoja.style.setProperty("--hoja-sombra", (entre(tapa, tapada) * .28).toFixed(3));
       const carga = conEfecto && i === nueva ? entre(quieta, tapa) : 0;
-      solapas[i + 1]?.style.setProperty("--carga", carga.toFixed(3));
+      if (solapas[i + 1]) solapas[i + 1].style.setProperty("--carga", carga.toFixed(3));
     });
     if (nueva === actual) return;
     actual = nueva;
@@ -631,8 +686,8 @@
     copiarEscudo(origen);
   };
   const copiarEscudo = origen => {
-    const lugar = escudo?.getBoundingClientRect();
-    const listo = Boolean(lugar?.width && escudo.complete && escudo.naturalWidth);
+    const lugar = escudo && escudo.getBoundingClientRect();
+    const listo = Boolean(lugar && lugar.width && escudo.complete && escudo.naturalWidth);
     encabezado.classList.toggle("escudo-en-tela", listo); // mientras no cargue, queda el de la página
     if (!listo) return;
     const margen = 4;
@@ -739,8 +794,8 @@
     escribirNombre();
     arrancar();
   };
-  document.fonts?.ready.then(copiarDeNuevo);
-  escudo?.addEventListener("load", copiarDeNuevo);
+  if (document.fonts) document.fonts.ready.then(copiarDeNuevo);
+  if (escudo) escudo.addEventListener("load", copiarDeNuevo);
 })();
 
 // Bienvenida al 2027: un «2026» rojo cuyo 6 se va agrietando hasta Año Nuevo, con cuenta regresiva.
@@ -761,7 +816,7 @@
   const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Durante las fiestas el nombre del club también va con la fuente navideña: se vuelve a pasar a la bandera cuando carga.
   document.documentElement.classList.add("fiestas");
-  document.fonts?.load('20px "Christmas Matcha"').then(() => window.ClubRocaBandera?.recopiar(), () => {});
+  if (document.fonts) document.fonts.load('20px "Christmas Matcha"').then(() => window.ClubRocaBandera && window.ClubRocaBandera.recopiar(), () => {});
 
   // El 6 está partido en 8 pedazos: las grietas salen de un golpe en el trazo izquierdo y van en zigzag
   // hasta el borde; los pedazos son lo que queda entre dos grietas. Medidas en unidades del dibujo (240 × 80).
@@ -836,7 +891,7 @@
   // La bandera lo pasa a tiras finitas que suben y bajan con cada pliegue, como el escudo y el nombre.
   // Los números van con la fuente Christmas Matcha (si todavía no cargó, con la de los títulos).
   const fuente = `"Christmas Matcha", ${getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif"}`;
-  document.fonts?.load('80px "Christmas Matcha"').then(() => window.ClubRocaBandera?.redibujar(), () => {});
+  if (document.fonts) document.fonts.load('80px "Christmas Matcha"').then(() => window.ClubRocaBandera && window.ClubRocaBandera.redibujar(), () => {});
   const ROJO = "#df302b", AZUL = "#101f4d";
   const tira = document.createElement("canvas");
   const capa6 = document.createElement("canvas");
@@ -902,7 +957,7 @@
       ORDEN_GRIETAS.slice(0, estado.visibles).forEach(n => {
         const g = GRIETAS[n];
         const largo = g.slice(1).reduce((suma, q, k) => suma + Math.hypot(q[0] - g[k][0], q[1] - g[k][1]), 0) * u;
-        const avance = roto >= 0 ? 1 : suave((ya - (estado.aparecio[n] ?? -1e9)) / 1600);
+        const avance = roto >= 0 ? 1 : suave((ya - (estado.aparecio[n] != null ? estado.aparecio[n] : -1e9)) / 1600);
         c.setLineDash([largo * avance, largo]);
         c.beginPath();
         g.forEach(([x, y], k) => c[k ? "lineTo" : "moveTo"](ox + x * u, oy + y * u));
@@ -969,7 +1024,7 @@
     p.fillText(texto, cx + cw / 2, cy + ch / 2 + .5);
     return { tira, x: lugar.left - origen.left - MARGEN, y: lugar.top - origen.top - MARGEN, medio: zona.top - origen.top + zona.height * .55 };
   };
-  window.ClubRocaBandera?.pintarEncima(pintar);
+  if (window.ClubRocaBandera) window.ClubRocaBandera.pintarEncima(pintar);
 
   // ---------- Gorrito de Papá Noel en el escudo y arbolito después de «CLUB ROCA» ----------
   // Se pintan en la bandera (flamean con ella) y se van con el resto de los adornos.
@@ -1003,7 +1058,7 @@
   if (enNavidad) setTimeout(() => {
     enNavidad = false;
     document.querySelectorAll(".gorrito, .guirnalda").forEach(e => e.remove());
-    window.ClubRocaBandera?.redibujar();
+    if (window.ClubRocaBandera) window.ClubRocaBandera.redibujar();
   }, Math.min(FIN_NAVIDAD - Date.now() - corrimientoNavidad, 2 ** 31 - 1));
   // Gorrito de Papá Noel: en la solapa «Inicio» en la compu y en «Contacto» en el celular (el CSS muestra uno u otro).
   for (const [destino, cual] of [["#inicio", "pc"], ["#contacto", "movil"]]) {
@@ -1094,8 +1149,8 @@
   // Arbolito con estrella y bolitas (dibujado en 26 × 34), al lado del nombre: alto como la bandera, de la franja azul a la roja.
   const arbolito = escala => {
     if (!enNavidad) return null;
-    const r = nombreClub?.getBoundingClientRect();
-    if (!r?.width) return null;
+    const r = nombreClub && nombreClub.getBoundingClientRect();
+    if (!r || !r.width) return null;
     const origen = header.getBoundingClientRect();
     // Después del renglón más largo del nombre, para no taparlo.
     const derecha = Math.max(...[...header.querySelectorAll(".brand strong, .brand small")].map(e => e.getBoundingClientRect().right));
@@ -1135,7 +1190,7 @@
     });
     return pintor(escala, { x: derecha - origen.left + 10, y: 4 });
   };
-  window.ClubRocaBandera?.pintarEncima(arbolito);
+  if (window.ClubRocaBandera) window.ClubRocaBandera.pintarEncima(arbolito);
 
   // ---------- Cuenta regresiva ----------
   const dos = n => String(n).padStart(2, "0");
@@ -1196,7 +1251,7 @@
     cuenta.textContent = falta <= 10000 ? `¡${Math.ceil(falta / 1000)}!`
       : `Faltan ${dias ? `${dias} ${dias === 1 ? "día" : "días"} · ` : ""}${dos(Math.floor(s / 3600) % 24)}:${dos(Math.floor(s / 60) % 60)}:${dos(s % 60)} para el 2027`;
     caja.setAttribute("aria-label", cuenta.textContent);
-    window.ClubRocaBandera?.redibujar();
+    if (window.ClubRocaBandera) window.ClubRocaBandera.redibujar();
     primera = false;
   };
   actualizar();

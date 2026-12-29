@@ -11,7 +11,7 @@
   let yaSumada = false;
   try {
     yaSumada = localStorage.getItem(MARCA) === hoy;
-  } catch {}
+  } catch (error) {}
   // En la computadora (localhost) no suma: así las pruebas no inflan el número.
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   const sumar = !yaSumada && !local;
@@ -26,7 +26,7 @@
       if (sumar) {
         try {
           localStorage.setItem(MARCA, hoy);
-        } catch {}
+        } catch (error) {}
       }
       if (typeof total !== "number") return;
       contador.querySelector("[data-contador-numero]").textContent = total.toLocaleString("es-AR");

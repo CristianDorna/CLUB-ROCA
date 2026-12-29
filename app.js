@@ -24,6 +24,12 @@ if (!window.ResizeObserver) window.ResizeObserver = class {
   prueba.remove();
   if (tieneGap) return;
   const hechos = new WeakSet();
+  // Suma la separación al margen que ya tiene; un margen grande es «auto» (empuja hacia un costado) y ya separa solo.
+  const sumar = (elemento, lado, extra) => {
+    const actual = parseFloat(getComputedStyle(elemento)[lado.replace(/-(.)/, (x, letra) => letra.toUpperCase())]) || 0;
+    if (actual > 30) return;
+    elemento.style.setProperty(lado, `${actual + extra}px`, "important");
+  };
   const separar = () => {
     for (const caja of document.body.querySelectorAll("*")) {
       const estilo = getComputedStyle(caja);
@@ -31,17 +37,24 @@ if (!window.ResizeObserver) window.ResizeObserver = class {
       const columnas = parseFloat(estilo.columnGap) || 0, filas = parseFloat(estilo.rowGap) || 0;
       if (!columnas && !filas) continue;
       const vertical = /column/.test(estilo.flexDirection), envuelve = estilo.flexWrap !== "nowrap";
-      const hijos = [...caja.children].filter(hijo => getComputedStyle(hijo).display !== "none" && getComputedStyle(hijo).position !== "absolute");
+      // También cuenta el texto suelto (como «Nuestra historia» al lado del escudo): el margen va en el elemento de al lado.
+      const partes = [...caja.childNodes].filter(nodo => nodo.nodeType === 3 ? nodo.textContent.trim() : nodo.nodeType === 1 && getComputedStyle(nodo).display !== "none" && getComputedStyle(nodo).position !== "absolute");
+      if (!envuelve) partes.forEach((nodo, i) => {
+        if (nodo.nodeType !== 3 || i === 0 || partes[i - 1].nodeType !== 1 || hechos.has(partes[i - 1])) return;
+        const antes = partes[i - 1];
+        hechos.add(antes);
+        sumar(antes, vertical ? "margin-bottom" : "margin-right", vertical ? filas : columnas);
+      });
+      const hijos = partes.filter(nodo => nodo.nodeType === 1);
       hijos.forEach((hijo, i) => {
         if (hechos.has(hijo)) return;
         hechos.add(hijo);
-        const suyo = getComputedStyle(hijo);
         if (envuelve) {
-          if (i < hijos.length - 1) hijo.style.setProperty("margin-right", `${(parseFloat(suyo.marginRight) || 0) + columnas}px`, "important");
-          hijo.style.setProperty("margin-bottom", `${(parseFloat(suyo.marginBottom) || 0) + filas}px`, "important");
+          if (i < hijos.length - 1) sumar(hijo, "margin-right", columnas);
+          sumar(hijo, "margin-bottom", filas);
         } else if (i > 0) {
-          if (vertical) hijo.style.setProperty("margin-top", `${(parseFloat(suyo.marginTop) || 0) + filas}px`, "important");
-          else hijo.style.setProperty("margin-left", `${(parseFloat(suyo.marginLeft) || 0) + columnas}px`, "important");
+          if (vertical) sumar(hijo, "margin-top", filas);
+          else sumar(hijo, "margin-left", columnas);
         }
       });
     }
@@ -666,13 +679,20 @@ if (!window.ResizeObserver) window.ResizeObserver = class {
       const letra = getComputedStyle(renglon);
       const tira = document.createElement("canvas");
       const margen = 2;
-      tira.width = Math.ceil((lugar.width + margen * 2) * escala);
+      // Ancho del texto medido letra por letra: en navegadores viejos la caja puede quedar más angosta que el texto.
+      const regla = tira.getContext("2d");
+      regla.font = `${letra.fontWeight} ${letra.fontSize} ${letra.fontFamily}`;
+      const anchoTexto = [...renglon.textContent].reduce((suma, signo) => suma + regla.measureText(signo).width + (parseFloat(letra.letterSpacing) || 0), 0);
+      tira.width = Math.ceil((Math.max(lugar.width, anchoTexto) + margen * 2) * escala);
       tira.height = Math.ceil((lugar.height + margen * 2) * escala);
       const pincel = tira.getContext("2d");
       pincel.scale(escala, escala);
       pincel.font = `${letra.fontWeight} ${letra.fontSize} ${letra.fontFamily}`;
       pincel.fillStyle = letra.color;
-      const { fontBoundingBoxAscent: sube, fontBoundingBoxDescent: baja } = pincel.measureText("M");
+      const medida = pincel.measureText("M"), tamaño = parseFloat(letra.fontSize) || 16;
+      // Navegadores viejos (antes de Chrome 87) no tienen fontBoundingBox: se estima con el tamaño de la letra.
+      const sube = Number.isFinite(medida.fontBoundingBoxAscent) ? medida.fontBoundingBoxAscent : tamaño * .8;
+      const baja = Number.isFinite(medida.fontBoundingBoxDescent) ? medida.fontBoundingBoxDescent : tamaño * .2;
       const base = margen + (lugar.height + sube - baja) / 2;
       const espacio = parseFloat(letra.letterSpacing) || 0;
       let x = margen;
